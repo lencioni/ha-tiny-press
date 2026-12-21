@@ -1241,14 +1241,16 @@ def morning_page(width: int, slip: MorningSlip, footer: Footer) -> Canvas:
         if row is not None:
             canvas.space(6)
             canvas.drawing(row)
-    if slip.joke is not None:
+    for told in (slip.joke, slip.fact):
+        if told is None:
+            continue
         canvas.rule(dashed=True)
-        if slip.joke.punchline:
+        if told.punchline:
             canvas.text("Joke of the day", px=24, bold=True, align="center")
-            canvas.text(slip.joke.setup, px=26, align="center")
+            canvas.text(told.setup, px=26, align="center")
             canvas.space(6)
             answer = Canvas(width)
-            answer.text(slip.joke.punchline, px=24, bold=True, align="center")
+            answer.text(told.punchline, px=24, bold=True, align="center")
             flipped = Image.new("L", (width, answer.height), 255)
             y = 0
             for block in answer.blocks:
@@ -1257,9 +1259,9 @@ def morning_page(width: int, slip: MorningSlip, footer: Footer) -> Canvas:
             canvas.drawing(flipped.rotate(180))
         else:
             canvas.text("Fun fact", px=24, bold=True, align="center")
-            canvas.text(slip.joke.setup, px=24, align="center")
-            if slip.joke.credit:
-                canvas.text(f"Source: {slip.joke.credit}", px=16, align="center")
+            canvas.text(told.setup, px=24, align="center")
+            if told.credit:
+                canvas.text(f"Source: {told.credit}", px=16, align="center")
     if slip.quote is not None:
         canvas.rule(dashed=True)
         canvas.text("Quote of the day", px=24, bold=True, align="center")

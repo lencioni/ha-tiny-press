@@ -440,7 +440,7 @@ async def test_morning_headlines_are_their_own_part(
     assert keys.index("morning_feed") == keys.index("morning_bottom") - 2
     assert keys.index("morning_qr") == keys.index("morning_bottom") - 1
     bottom = next(k for k in result["data_schema"].schema if str(k) == "morning_bottom")
-    assert bottom.default() == "quote"  # the old "feed" bottom shows as Quote
+    assert bottom.default() == ["quote"]  # the old "feed" bottom shows as Quote
     assert "feed" not in [
         o for o in result["data_schema"].schema[bottom].config["options"]
     ]

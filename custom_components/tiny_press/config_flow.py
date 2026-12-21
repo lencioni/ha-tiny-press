@@ -38,6 +38,7 @@ from .const import (
     CONF_AI_JOKES,
     CONF_AI_TASK,
     CONF_BOTTOM_SOURCE,
+    CONF_BUSY_EVENTS,
     CONF_CALENDARS,
     CONF_CUSTOM_DAYS,
     CONF_EXCLUDED_DAYS,
@@ -73,6 +74,7 @@ from .const import (
     CONF_TMDB_KEY,
     CONF_TODOS,
     CONF_WEATHER,
+    DEFAULT_BUSY_EVENTS,
     DEFAULT_MAX_LENGTH_MM,
     DEFAULT_MEAL_LEAD_H,
     DEFAULT_MEAL_QUIET_END,
@@ -101,7 +103,7 @@ from .fetch import (
 )
 from .generators import observances
 from .generators.feeds import DEFAULT_ITEMS, MAX_ITEMS
-from .generators.morning import BOTTOM_OPTIONS
+from .generators.morning import BOTTOM_PARTS, bottom_parts
 from .jobs import test_page_job
 from .limits import (
     CONF_ADMINS_SKIP,
@@ -427,11 +429,16 @@ class TinyPressOptionsFlow(OptionsFlowWithReload):
                     CONF_WEATHER: user_input.get(CONF_WEATHER) or None,
                     CONF_CALENDARS: list(user_input.get(CONF_CALENDARS) or []),
                     CONF_TODOS: list(user_input.get(CONF_TODOS) or []),
-                    CONF_MORNING_BOTTOM: user_input.get(CONF_MORNING_BOTTOM, "joke"),
+                    CONF_MORNING_BOTTOM: bottom_parts(
+                        user_input.get(CONF_MORNING_BOTTOM) or []
+                    ),
                     CONF_BOTTOM_SOURCE: user_input.get(CONF_BOTTOM_SOURCE, "online"),
                     CONF_QUOTE_FEED: user_input.get(CONF_QUOTE_FEED) or None,
                     CONF_MORNING_FEED: user_input.get(CONF_MORNING_FEED) or None,
                     CONF_MORNING_QR: bool(user_input.get(CONF_MORNING_QR, True)),
+                    CONF_BUSY_EVENTS: int(
+                        user_input.get(CONF_BUSY_EVENTS, DEFAULT_BUSY_EVENTS)
+                    ),
                     CONF_TMDB_KEY: (user_input.get(CONF_TMDB_KEY) or "").strip()
                     or None,
                     CONF_QUIET_START: user_input.get(CONF_QUIET_START) or None,
@@ -492,14 +499,23 @@ class TinyPressOptionsFlow(OptionsFlowWithReload):
                     description={"suggested_value": options.get(CONF_TODOS)},
                 ): EntitySelector(EntitySelectorConfig(domain="todo", multiple=True)),
                 **self._morning_feed_field(options),
-                vol.Required(
+                vol.Optional(
                     CONF_MORNING_BOTTOM,
-                    default=self._bottom_default(options),
+                    default=bottom_parts(options.get(CONF_MORNING_BOTTOM)),
                 ): SelectSelector(
                     SelectSelectorConfig(
-                        options=list(BOTTOM_OPTIONS),
+                        options=list(BOTTOM_PARTS),
                         translation_key=CONF_MORNING_BOTTOM,
+                        multiple=True,
                         mode=SelectSelectorMode.LIST,
+                    )
+                ),
+                vol.Required(
+                    CONF_BUSY_EVENTS,
+                    default=options.get(CONF_BUSY_EVENTS, DEFAULT_BUSY_EVENTS),
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=0, max=30, step=1, mode=NumberSelectorMode.BOX
                     )
                 ),
                 vol.Required(
@@ -808,12 +824,6 @@ class TinyPressOptionsFlow(OptionsFlowWithReload):
                 description={"suggested_value": options.get(CONF_QUOTE_FEED)},
             ): self._feed_selector()
         }
-
-    @staticmethod
-    def _bottom_default(options: Any) -> str:
-        bottom = options.get(CONF_MORNING_BOTTOM, "joke")
-        # v0.9.0's "feed" bottom is gone; headlines are their own setting.
-        return "quote" if bottom == "feed" else bottom
 
     def _feed_selector(self, multiple: bool = False) -> SelectSelector:
         return SelectSelector(
