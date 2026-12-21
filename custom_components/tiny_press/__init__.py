@@ -23,6 +23,7 @@ from .voice import async_setup_voice_service
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
+    Platform.IMAGE,
     Platform.SELECT,
     Platform.SENSOR,
 ]

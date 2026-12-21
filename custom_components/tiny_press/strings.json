@@ -643,6 +643,14 @@
         "name": "Print next meal"
       }
     },
+    "image": {
+      "preview": {
+        "name": "Preview"
+      },
+      "profile_preview": {
+        "name": "{name} preview"
+      }
+    },
     "select": {
       "maze_difficulty": {
         "name": "Maze difficulty",
@@ -741,9 +749,6 @@
     },
     "morning_once_a_day": {
       "message": "The morning slip has already been printed from the kid dashboard today. See you tomorrow!"
-    },
-    "morning_preview": {
-      "message": "The morning slip can't be previewed. Print it with tiny_press.print_morning_slip."
     },
     "history_unavailable": {
       "message": "History needs the Recorder integration, which isn't running."

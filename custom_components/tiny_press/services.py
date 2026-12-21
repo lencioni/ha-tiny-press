@@ -534,8 +534,8 @@ async def async_build_job(
                         theme=theme[0],
                     )
         case PrintType.MORNING_SLIP:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key="morning_preview"
+            return jobs.morning_job(
+                await async_build_morning_slip(hass, coordinator, remember=False)
             )
         case PrintType.STORY:
             raise ServiceValidationError(
@@ -986,6 +986,24 @@ async def async_morning_slip(
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="morning_once_a_day"
         )
+    slip = await async_build_morning_slip(hass, coordinator)
+    response = await coordinator.async_print(jobs.morning_job(slip))
+    if kid_mode:
+        coordinator.store.set_setting(kid_key, today.isoformat())
+    # Cards grey the Morning slip out once it's printed today, for everyone.
+    coordinator.store.set_setting(SETTING_MORNING_LAST, dt_util.utcnow().isoformat())
+    coordinator.async_update_listeners()
+    return response
+
+
+async def async_build_morning_slip(
+    hass: HomeAssistant, coordinator: TinyPressCoordinator, *, remember: bool = True
+) -> morning.MorningSlip:
+    """Gather today's morning slip.
+
+    A preview passes ``remember=False``, so it doesn't count its joke as told.
+    """
+    today = dt_util.now().date()
     options = coordinator.config_entry.options
     try:
         weather = await async_weather_report(hass, coordinator)
@@ -1069,7 +1087,7 @@ async def async_morning_slip(
             joke = await hass.async_add_executor_job(
                 jobs.offline_joke, kind.value, None, coordinator.store.recent(kind)
             )
-            if joke.index is not None:
+            if remember and joke.index is not None:
                 coordinator.store.remember(kind, joke.index)
     elif bottom == "quote":
         quote = await _morning_quote(hass, coordinator)
@@ -1081,7 +1099,7 @@ async def async_morning_slip(
         puzzle = await hass.async_add_executor_job(
             sudoku_gen.generate, 6, level, jobs.new_seed()
         )
-    slip = morning.MorningSlip(
+    return morning.MorningSlip(
         day=today,
         weather=weather,
         events=events,
@@ -1098,13 +1116,6 @@ async def async_morning_slip(
         banner=banner,
         also=also,
     )
-    response = await coordinator.async_print(jobs.morning_job(slip))
-    if kid_mode:
-        coordinator.store.set_setting(kid_key, today.isoformat())
-    # Cards grey the Morning slip out once it's printed today, for everyone.
-    coordinator.store.set_setting(SETTING_MORNING_LAST, dt_util.utcnow().isoformat())
-    coordinator.async_update_listeners()
-    return response
 
 
 STATS_AFTER = timedelta(days=3)  # longer periods use hourly long-term statistics

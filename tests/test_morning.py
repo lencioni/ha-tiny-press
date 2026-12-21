@@ -273,14 +273,19 @@ async def test_morning_slip_minimal(
         assert store.recent("word") == []  # picked by date, not a rotation
     else:
         assert len(store.recent(bottom)) == 1
-    with pytest.raises(ServiceValidationError, match="can't be previewed"):
-        await hass.services.async_call(
-            DOMAIN,
-            "preview",
-            {"type": "morning_slip"},
-            blocking=True,
-            return_response=True,
-        )
+    # A preview renders the slip but doesn't count its joke or fact as told.
+    remembered = {kind: store.recent(kind) for kind in ("joke", "fact")}
+    jobs_before = len(printer.jobs)
+    preview = await hass.services.async_call(
+        DOMAIN,
+        "preview",
+        {"type": "morning_slip"},
+        blocking=True,
+        return_response=True,
+    )
+    assert preview["image"].startswith("data:image/png;base64,")
+    assert {kind: store.recent(kind) for kind in ("joke", "fact")} == remembered
+    assert len(printer.jobs) == jobs_before  # nothing printed
     via_print = await hass.services.async_call(
         DOMAIN, "print", {"type": "morning_slip"}, blocking=True, return_response=True
     )
