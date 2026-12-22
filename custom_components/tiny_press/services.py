@@ -102,6 +102,7 @@ from .recipes import (
     async_print_recipe,
     async_search,
 )
+from .slips import async_person_slip_job
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -539,6 +540,8 @@ async def async_build_job(
             return jobs.morning_job(
                 await async_build_morning_slip(hass, coordinator, remember=False)
             )
+        case PrintType.PERSON_SLIP:
+            return await async_person_slip_job(hass, coordinator, profile)
         case PrintType.STORY:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="story_preview"
@@ -969,6 +972,7 @@ async def _async_public_holidays(
         for event in (data or {}).get("events") or []:
             start_value = str(event.get("start") or "")
             summary = " ".join(str(event.get("summary") or "").split())
+            summary = summary.replace(" (substitute)", " (observed)")
             if summary and "T" not in start_value and start_value == today.isoformat():
                 names.setdefault(summary, None)
     return list(names)

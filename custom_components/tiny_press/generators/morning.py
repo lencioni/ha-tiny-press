@@ -214,6 +214,13 @@ def _time_label(moment: datetime) -> str:
     return moment.strftime("%-I:%M %p")
 
 
+def _whole_days(item: dict[str, Any]) -> bool:
+    """Whether a timed event runs midnight to midnight, so is really all day."""
+    start, end = str(item.get("start") or ""), str(item.get("end") or "")
+    midnight = "T00:00:00"
+    return midnight in start and midnight in end and start != end
+
+
 def build_events(
     raw: dict[str, list[dict[str, Any]]],
     day: date,
@@ -237,7 +244,7 @@ def build_events(
                 continue
             seen.add(key)
             where = short_location(item.get("location"))
-            if "T" not in start:  # all-day: a plain date
+            if "T" not in start or _whole_days(item):
                 events.append(Event("All day", title, True, (0, title.lower()), where))
                 continue
             moment = datetime.fromisoformat(start.replace("Z", "+00:00"))

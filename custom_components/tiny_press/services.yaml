@@ -28,6 +28,7 @@ print:
             - puzzle_pack
             - story
             - morning_slip
+            - person_slip
             - weather
             - test_page
     profile:
@@ -164,6 +165,8 @@ preview:
             - crossword
             - cryptogram
             - puzzle_pack
+            - morning_slip
+            - person_slip
             - weather
             - recipe
             - test_page

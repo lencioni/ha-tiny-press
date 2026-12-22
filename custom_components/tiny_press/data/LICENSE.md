@@ -122,3 +122,29 @@ this way; no credit line is needed on prints. Pictures are everyday,
 non-devotional objects (a lantern, a lamp, a tree, a cake), chosen to match
 the holiday review. Dreidel and pi have no fitting emoji and keep their
 small hand-made art in `observances.json`.
+
+## `trivia.json`: trivia questions
+
+Written for Tiny Press (MIT): general-knowledge questions for kids and about
+books.
+
+## `kid_words.json` and `greetings.json`: words and good mornings
+
+Written for Tiny Press (MIT).
+
+## `render/fonts/NotoEmoji-Subset.ttf`: pictures on per-person slips
+
+A subset of Noto Emoji (black and white, regular weight), copyright 2013
+Google LLC, SIL Open Font License 1.1 (`render/fonts/OFL-NotoEmoji.txt`).
+
+## `render/fonts/AtkinsonHyperlegibleNext-Light-Subset.ttf`: small print on slips
+
+A subset of Atkinson Hyperlegible Next at weight 300, copyright 2020-2024 The
+Atkinson Hyperlegible Next Project Authors, SIL Open Font License 1.1
+(`render/fonts/OFL-AtkinsonHyperlegibleNext.txt`).
+
+## `render/fonts/MaterialDesignIcons-Subset.ttf`: heading pictures on slips
+
+A subset of Material Design Icons 7.4.47 by the Pictogrammers icon group
+(https://pictogrammers.com), Apache License 2.0
+(`render/fonts/LICENSE-MaterialDesignIcons.txt`).

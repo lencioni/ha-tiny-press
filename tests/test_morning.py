@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -265,6 +266,7 @@ async def test_morning_slip_minimal(
     aioclient_mock.get(WIKIQUOTE_URL, status=503)
     await _setup(hass, config_entry, morning_bottom=bottom)
     res = await _slip(hass)
+    await asyncio.wait_for(printer.received.wait(), 5)  # the job is on its way
     assert res["events"] == 0 and res["weather"] is None and res["todos"] == 0
     store = config_entry.runtime_data.store
     if bottom == "none":

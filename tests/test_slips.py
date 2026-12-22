@@ -1,0 +1,583 @@
+"""Per-person slips: rotation, segments, plans and the action."""
+
+from __future__ import annotations
+
+from collections import Counter
+from datetime import date, timedelta
+from types import SimpleNamespace
+
+from homeassistant.core import HomeAssistant, SupportsResponse
+from homeassistant.exceptions import ServiceValidationError
+from PIL import Image
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.tiny_press import segments
+from custom_components.tiny_press.const import DOMAIN
+from custom_components.tiny_press.generators.data import load_json
+from custom_components.tiny_press.generators.day_weather import (
+    Hour,
+    falling,
+    feels_like,
+    notes,
+)
+from custom_components.tiny_press.generators.morning import build_events
+from custom_components.tiny_press.generators.rotation import (
+    EPOCH,
+    Rotating,
+    draw,
+    pool_index,
+)
+from custom_components.tiny_press.render import slip_layout
+from custom_components.tiny_press.render.canvas import MARGIN, Canvas, font
+from custom_components.tiny_press.slips import (
+    Block,
+    SlipContext,
+    SlipPlan,
+    async_register,
+)
+
+from .fake_printer import FakePrinter
+
+TABLE = (
+    Rotating("a", 4),
+    Rotating("b", 2, cooldown=3),
+    Rotating("c", 1, cooldown=2),
+    Rotating("d", 1, weekend=0),
+    Rotating("e", 1),
+)
+DAYS = [EPOCH + timedelta(days=i) for i in range(200)]
+OPTIONS = {
+    "profiles": [
+        {"id": "rosie", "kind": "kid", "name": "Rosie", "grade": "2"},
+        {"id": "max", "kind": "adult", "name": "Max"},
+    ]
+}
+
+
+def test_draw_repeats_for_the_same_day_and_differs_by_person() -> None:
+    day = date(2026, 12, 22)
+    assert draw(TABLE, "rosie", day, 2) == draw(TABLE, "rosie", day, 2)
+    mine = [draw(TABLE, "rosie", d, 2).picked for d in DAYS]
+    assert mine != [draw(TABLE, "max", d, 2).picked for d in DAYS]
+
+
+def test_draw_keeps_cooldowns_weights_and_weekends() -> None:
+    last: dict[str, date] = {}
+    seen: Counter[str] = Counter()
+    cooldowns = {r.key: r.cooldown for r in TABLE}
+    for day in DAYS:
+        today = draw(TABLE, "rosie", day, 1, 2)
+        assert len(today.picked) == (2 if day.weekday() >= 5 else 1)
+        # Counts every pick, and backups that may have stood in for one.
+        assert all(today.turns[k] >= v for k, v in seen.items())
+        for key in today.picked:
+            if key in last:
+                assert (day - last[key]).days >= cooldowns[key]
+            last[key] = day
+            seen[key] += 1
+        if day.weekday() >= 5:
+            assert "d" not in today.picked
+    assert seen["a"] > seen["b"] > seen["d"]
+
+
+def test_first_segments_lead_and_are_never_backups() -> None:
+    table = (*TABLE, Rotating("quiz", 2, cooldown=2, first=True))
+    draws = [draw(table, "rosie", d, 2) for d in DAYS]
+    assert any("quiz" in d.picked for d in draws)
+    for today in draws:
+        assert "quiz" not in today.picked[1:]
+        assert "quiz" not in today.backups
+
+
+def test_draw_before_the_epoch_and_with_nothing_to_draw() -> None:
+    assert len(draw(TABLE, "rosie", EPOCH - timedelta(days=9), 2).picked) == 2
+    assert draw((), "rosie", EPOCH, 2).picked == ()
+
+
+def test_pool_index_repeats_nothing_until_the_pool_runs_out() -> None:
+    for start in range(20):  # any stretch, also across a round
+        found = {pool_index(7, start + i, "x") for i in range(7)}
+        assert found == set(range(7))
+
+
+@pytest.mark.parametrize(
+    ("warm", "cold", "sky", "has", "hasnt"),
+    [
+        (15, -5, "snowy", "\U0001f9e4\U0001f97e", "\u2602\U0001fa73"),
+        (50, 40, "rainy", "\U0001f9e5\u2602", "\U0001f9e4"),
+        (85, 68, "sunny", "\U0001fa73\U0001f9e2", "\U0001f9e5"),
+        (68, 41, "cloudy", "\U0001f455\U0001f9e5", "\U0001f9e4"),
+    ],
+)
+def test_clothes_follow_the_weather(
+    warm: int, cold: int, sky: str, has: str, hasnt: str
+) -> None:
+    found = segments.clothes_for(warm, cold, sky)
+    assert set(has) <= set(found)
+    assert not set(hasnt) & set(found)
+
+
+def test_coloring_pictures_near_a_holiday() -> None:
+    assert "\U0001f384" in segments.coloring_pool(date(2026, 12, 22))
+    assert segments.coloring_pool(date(2026, 10, 31)) == "\U0001f383"
+    assert segments.coloring_pool(date(2026, 5, 1)) == segments.COLORING
+
+
+def test_every_picture_is_in_the_bundled_font() -> None:
+    glyphs = set(segments.COLORING + segments.COUNTING) | {g for g, _ in segments.MOVES}
+    glyphs |= {g for *_when, pool in segments.COLORING_SEASONS for g in pool}
+    glyphs |= {g for trip in segments.TRIPS for g in trip}
+    glyphs |= set(slip_layout.SKY.values()) | {"\U0001f382"}
+    for warm in range(-20, 110, 5):
+        for sky in ("snowy", "rainy", "sunny"):
+            glyphs |= set(segments.clothes_for(warm, warm - 20, sky))
+    missing = slip_layout.pictogram("\U0001f9ff", 60).tobytes()  # not in the subset
+    for glyph in glyphs:
+        img = slip_layout.pictogram(glyph, 60)
+        assert max(img.size) <= 62, glyph
+        assert img.tobytes() != missing, glyph
+
+
+def test_printable_drops_emoji() -> None:
+    assert slip_layout.printable("\U0001f963 Pack breakfast") == "Pack breakfast"
+    assert slip_layout.printable("Caf\u00e9 \u00b7 9\u00bd \u2013 fun!") == (
+        "Caf\u00e9 \u00b7 9\u00bd \u2013 fun!"
+    )
+
+
+def test_midnight_to_midnight_event_is_all_day() -> None:
+    raw = {
+        "calendar.x": [
+            {
+                "summary": "Pack lunch",
+                "start": "2026-12-22T00:00:00-06:00",
+                "end": "2026-12-23T00:00:00-06:00",
+            }
+        ]
+    }
+    events, _more = build_events(raw, date(2026, 12, 22), lambda d: d)
+    assert [(e.when, e.all_day) for e in events] == [("All day", True)]
+
+
+@pytest.mark.parametrize("width", [576, 420])
+async def test_segments_draw_on_both_papers(hass: HomeAssistant, width: int) -> None:
+    from custom_components.tiny_press.profiles import Profile
+
+    kid = Profile(id="rosie", kind="kid", name="Rosie", grade="2")
+    for key in (
+        "header",
+        "joke",
+        "fact",
+        "trivia",
+        "maze",
+        "word_search",
+        "mini_sudoku",
+        "coloring",
+        "counting",
+        "move",
+        "sticker",
+        "connect_dots",
+        "trace",
+        "odd_one_out",
+        "pattern",
+        "hollow_name",
+    ):
+        ctx = SlipContext(
+            hass,
+            SimpleNamespace(width=width, config_entry=SimpleNamespace(options={})),
+            kid,
+            date(2026, 12, 22),
+            key,
+            {},
+            3,
+            draw((), "rosie", EPOCH, 0),
+        )
+        block = await segments.SEGMENTS[key](ctx)
+        canvas = Canvas(width)
+        block.draw(canvas)
+        assert canvas.height > 40, key
+        for answer in block.answers:
+            assert len(answer["print_id"]) == 4
+
+
+async def _setup(
+    hass: HomeAssistant, entry: MockConfigEntry, plans: dict[str, SlipPlan]
+) -> None:
+    hass.config_entries.async_update_entry(entry, options=OPTIONS)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    async_register(hass, plans=plans)
+
+
+async def _call(hass: HomeAssistant, action: str, **data: str) -> dict:
+    return await hass.services.async_call(
+        DOMAIN, action, data, blocking=True, return_response=True
+    )
+
+
+async def test_preview_and_print_match(
+    hass: HomeAssistant, config_entry: MockConfigEntry, printer: FakePrinter
+) -> None:
+    plan = SlipPlan(
+        fixed=("header", "weather"),  # no weather entity: just left out
+        rotating=(Rotating("joke", 1), Rotating("maze", 1), Rotating("fact", 1)),
+        slots=2,
+    )
+    await _setup(hass, config_entry, {"Rosie": plan})
+    preview = await _call(hass, "preview", type="person_slip", profile="rosie")
+    assert preview["profile"] == "Rosie"
+    assert len(preview["segments"]) == 2
+    assert printer.jobs == []
+    await hass.async_block_till_done()
+    assert hass.states.get("image.tiny_press_rosie_preview").state != "unknown"
+
+    printed = await _call(hass, "print", type="person_slip", profile="Rosie")
+    await hass.async_block_till_done()
+    assert printed["segments"] == preview["segments"]
+    assert printed["length_mm"] == preview["length_mm"]
+    assert len(printer.jobs) == 1
+
+
+async def test_broken_empty_and_long_segments_are_swapped(
+    hass: HomeAssistant, config_entry: MockConfigEntry, printer: FakePrinter
+) -> None:
+    async def broken(ctx: SlipContext) -> Block:
+        raise RuntimeError("no network")
+
+    async def empty(ctx: SlipContext) -> None:
+        return None
+
+    async def long(ctx: SlipContext) -> Block:
+        return Block(lambda canvas: canvas.space(5000))
+
+    plan = SlipPlan(
+        fixed=("header",),
+        rotating=(
+            Rotating("broken", 1e9),
+            Rotating("empty", 1e9),
+            Rotating("missing", 1e9),
+            Rotating("joke", 1e6),
+            Rotating("long", 1e3),
+            Rotating("fact", 1e-3),
+        ),
+        slots=2,
+    )
+    await _setup(hass, config_entry, {"Max": plan})
+    async_register(hass, {"broken": broken, "empty": empty, "long": long})
+    preview = await _call(hass, "preview", type="person_slip", profile="Max")
+    assert preview["segments"] == ["joke", "fact"]
+    assert preview["length_mm"] <= plan.max_mm
+
+
+async def test_no_plan_is_a_clear_error(
+    hass: HomeAssistant, config_entry: MockConfigEntry, printer: FakePrinter
+) -> None:
+    await _setup(hass, config_entry, {})
+    for data in ({}, {"profile": "Rosie"}, {"profile": "Nobody"}):
+        with pytest.raises(ServiceValidationError, match="no slip set up"):
+            await _call(hass, "preview", type="person_slip", **data)
+
+
+async def test_calendar_todo_and_birthday_segments(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    printer: FakePrinter,
+    freezer,
+) -> None:
+    freezer.move_to("2026-12-22T15:00:00+00:00")
+    await hass.config.async_set_time_zone("America/Chicago")
+    hass.states.async_set("calendar.fun", "off")
+    hass.states.async_set("todo.jobs", "1")
+
+    async def get_events(call) -> dict:
+        events = [
+            {"start": "2026-12-22", "summary": "Ann Smith's birthday"},
+            {"start": "2026-12-24", "summary": "Bob Smith's birthday"},
+            {"start": "2026-12-24", "summary": "Cy Jones's birthday"},
+            {"start": "2026-12-22", "summary": "Pack LUNCH"},
+            {"start": "2026-12-22T17:00:00-06:00", "summary": "Swimming"},
+            {"start": "2026-12-27T17:00:00-06:00", "summary": "Book club"},
+        ]
+        end = call.data["end_date_time"]
+        return {"calendar.fun": {"events": [e for e in events if e["start"] <= end]}}
+
+    async def get_items(call) -> dict:
+        return {"todo.jobs": {"items": [{"summary": "Feed the cat"}]}}
+
+    only = SupportsResponse.ONLY
+    hass.services.async_register(
+        "calendar", "get_events", get_events, supports_response=only
+    )
+    hass.services.async_register("todo", "get_items", get_items, supports_response=only)
+    drawn: list[tuple] = []
+    calendars = {"calendars": ["calendar.fun", "calendar.gone"]}
+    plan = SlipPlan(
+        fixed=("events", "jobs", "countdown", "birthday"),
+        settings={
+            "events": {**calendars, "skip": ["pack lunch"]},
+            "jobs": {
+                "weekly": {1: ["Make the bed"]},
+                "calendar": [
+                    ("calendar.fun", "LUNCH", "Water the plants"),
+                    ("calendar.fun", "recycling", "Not today"),
+                    ("calendar.gone", "lunch", "Nor this"),
+                ],
+                "todos": ["todo.jobs"],
+            },
+            "countdown": {**calendars, "match": "book club"},
+            "birthday": {**calendars, "match": ["Smith"], "days": 7},
+        },
+    )
+    with pytest.MonkeyPatch.context() as patch:
+        for name in ("event_list", "checklist", "countdown", "birthday"):
+
+            def spy(canvas, _name=name, **kwargs) -> None:
+                drawn.append((_name, kwargs))
+                canvas.space(10)
+
+            patch.setattr(slip_layout, name, spy)
+        await _setup(hass, config_entry, {"Rosie": plan})
+        await _call(hass, "preview", type="person_slip", profile="Rosie")
+    found = dict(drawn)
+    assert found["event_list"]["rows"] == [
+        ("", "Ann Smith's birthday"),
+        ("5:00 PM", "Swimming"),
+    ]
+    assert found["checklist"]["items"] == [
+        "Make the bed",
+        "Water the plants",
+        "Feed the cat",
+    ]
+    assert found["countdown"]["days"] == 5
+    assert found["birthday"]["today"] == ["Ann Smith"]
+    assert found["birthday"]["coming"] == [(date(2026, 12, 24), "Bob Smith")]
+
+
+@pytest.mark.parametrize(
+    ("title", "name"),
+    [
+        ("Ann Smith's birthday", "Ann Smith"),
+        ("Chris\u2019 Birthday", "Chris"),
+        ("Happy birthday!", None),
+        ("Ann and Bob's anniversary", None),
+    ],
+)
+def test_birthday_names(title: str, name: str | None) -> None:
+    assert segments.birthday_name(title) == name
+
+
+def test_every_greeting_can_be_printed() -> None:
+    face = font("sans", 40, True)
+    missing = bytes(face.getmask("\uffff"))
+    greetings = load_json("greetings.json")
+    assert len({g["text"] for g in greetings}) == len(greetings)
+    for greeting in greetings:
+        for letter in set(greeting["text"] + greeting["note"]) - {" "}:
+            assert bytes(face.getmask(letter)) != missing, (greeting, letter)
+        note, _end = slip_layout.rich_text(560, [(greeting["note"], False)], 18)
+        assert note.height < 36, greeting  # one line
+
+
+def test_text_after_a_title_stays_on_the_paper() -> None:
+    img, end = slip_layout.rich_text(
+        200, [("Title ", True), ("some words and a verylongwordthatneverfits", False)]
+    )
+    assert img.width == 200
+    assert 0 < end <= 200
+
+
+def test_answers_print_upside_down() -> None:
+    told = (("Joke", "Because"), ("Trivia", "42"))
+    plain, turned = Canvas(576), Canvas(576)
+    for label, answer in told:
+        slip_layout.paragraph(plain, [(f"{label}: ", True), (answer, False)], 20)
+    slip_layout.upside_down(turned, told)
+    right_way = plain.render()[0].convert("L")
+    page = turned.render()[0].convert("L").rotate(180)
+    assert page.crop((0, 0, 576, right_way.height)).tobytes() == right_way.tobytes()
+
+
+def test_dots_stay_on_the_grid() -> None:
+    for name, points, _extras in segments.DOTS:
+        assert 4 <= len(points) <= 10, name
+        assert all(0 <= n <= 100 for point in points for n in point), name
+
+
+def test_pictogram_is_line_art() -> None:
+    img = slip_layout.pictogram("\U0001f436", 200)
+    assert isinstance(img, Image.Image)
+    ink = sum(1 for p in img.tobytes() if p < 128) / (img.width * img.height)
+    assert 0.05 < ink < 0.6
+
+
+@pytest.mark.parametrize(
+    ("temp", "wind", "humidity", "expected"),
+    [
+        (0, 15, None, -19),  # the National Weather Service's own tables
+        (30, 10, None, 21),
+        (40, 2, None, 40),  # too calm for wind chill
+        (90, 5, 70, 105),
+        (96, 5, 50, 108),
+        (70, 20, 90, 70),
+    ],
+)
+def test_feels_like(
+    temp: float, wind: float, humidity: float | None, expected: float
+) -> None:
+    assert abs(feels_like(temp, wind, humidity) - expected) <= 1
+
+
+def test_weather_notes_only_when_they_matter() -> None:
+    mild = [Hour(h, 65, dew_point=45, humidity=40, wind=6, uv=2) for h in range(6, 22)]
+    assert notes(mild) == []
+    summer = [
+        Hour(
+            h,
+            90,
+            dew_point=72,
+            humidity=60,
+            wind=25 if h == 15 else 5,
+            uv=9 - abs(h - 13),
+        )
+        for h in range(6, 22)
+    ]
+    assert dict(notes(summer)) == {
+        "Dew point": "72\u00b0, very muggy",
+        "UV": "9 at 1 PM, very high",
+        "Wind": "25 mph at 3 PM",
+    }
+
+
+def test_falling() -> None:
+    rain, snow = Hour(6, 40, 50, condition="rainy"), Hour(7, 30, 50, condition="snowy")
+    assert falling([rain]) == "rain" and falling([snow]) == "snow"
+    assert falling([rain, snow]) == "rain or snow"
+    dry_snow = Hour(8, 30, 5, condition="snowy")
+    assert falling([rain, dry_snow]) == "rain"
+
+
+@pytest.mark.parametrize("width", [384, 576])
+@pytest.mark.parametrize("rain", [0, 20, 100])
+def test_day_chart_fits(width: int, rain: int) -> None:
+    hours = [
+        Hour(h, -20 + 8 * h, rain, wind=20, condition="rainy") for h in range(6, 22)
+    ]
+    canvas = Canvas(width)
+    slip_layout.day_chart(canvas, hours, notes(hours))
+    image, _cut = canvas.render()
+    assert image.width == width
+    edge = image.convert("L").crop((width - 2, 0, width, image.height))
+    assert edge.getextrema()[0] > 200  # nothing runs off the paper
+
+
+def test_rain_moves_up_under_the_curve() -> None:
+    def height(rain: list[int]) -> int:
+        canvas = Canvas(576)
+        hours = [
+            Hour(h, 50 - h, r, condition="rainy")
+            for h, r in zip(range(6, 22), rain, strict=True)
+        ]
+        slip_layout.day_chart(canvas, hours, [])
+        return canvas.height
+
+    dry, early, late = [0] * 16, [40] * 4 + [0] * 12, [0] * 12 + [40] * 4
+    # A falling curve leaves room under its start, but not under its end.
+    assert height(dry) <= height(early) < height(late) < height([100] * 16)
+
+
+async def test_last_segments_print_at_the_end(
+    hass: HomeAssistant, config_entry: MockConfigEntry, printer: FakePrinter
+) -> None:
+    drawn: list[str] = []
+
+    def named(name: str):
+        async def segment(ctx: SlipContext) -> Block:
+            return Block(lambda canvas: drawn.append(name))
+
+        return segment
+
+    plan = SlipPlan(
+        fixed=("one",), rotating=(Rotating("two", 1),), slots=1, last=("three",)
+    )
+    await _setup(hass, config_entry, {"Rosie": plan})
+    async_register(hass, {n: named(n) for n in ("one", "two", "three")})
+    preview = await _call(hass, "preview", type="person_slip", profile="rosie")
+    assert preview["segments"] == ["two"]
+    assert drawn[-3:] == ["one", "two", "three"]
+
+
+@pytest.mark.parametrize("width", [576, 420])
+def test_headlines_have_their_code_in_front(width: int) -> None:
+    import segno
+
+    links = ["https://news.example.com/?p=134005", "https://news.example.com/?p=9"]
+    canvas = Canvas(width)
+    slip_layout.headlines(canvas, "News", [("A short headline", x) for x in links])
+    first = canvas.blocks[-3].convert("L")
+    matrix = segno.make_qr(links[0], error="l", boost_error=False).matrix
+    assert first.height == len(matrix) * 3
+    for y, row in enumerate(matrix):
+        for x, dark in enumerate(row):
+            assert (first.getpixel((MARGIN + x * 3 + 1, y * 3 + 1)) < 128) == bool(dark)
+    # Without codes it's a plain list.
+    plain = Canvas(width)
+    slip_layout.headlines(plain, "News", [("A short headline", "")])
+    assert 60 < plain.height < canvas.height
+
+
+@pytest.mark.parametrize("width", [576, 420])
+def test_heading_line_fills_the_row(width: int) -> None:
+    canvas = Canvas(width)
+    slip_layout.heading(canvas, "To do")
+    img = canvas.blocks[0].convert("L")
+    y = img.height // 2
+    edge = width - MARGIN - 1
+    assert any(img.getpixel((edge, y + d)) < 128 for d in (-2, -1, 0, 1))
+    slip_layout.heading(canvas, "A very long title " * 6)  # wraps, no line needed
+    assert canvas.blocks[1].height > 2 * img.height - 4
+
+
+def test_light_text_is_lighter_and_on_the_same_line() -> None:
+    def ink(weight: bool | str) -> tuple[int, int]:
+        img = slip_layout.rich_text(560, [("Dec 15", weight)], 22)[0]
+        img = img.point(lambda v: 0 if v < 128 else 255)
+        return img.tobytes().count(0), img.point(lambda v: 255 - v).getbbox()[3]
+
+    light, regular = ink(slip_layout.LIGHT), ink(False)
+    assert light[0] < regular[0] * 0.85
+    assert abs(light[1] - regular[1]) <= 1
+
+
+def test_light_font_draws_what_the_regular_one_does() -> None:
+    face, light = font("sans", 22), slip_layout._light(22)
+    blank = [bytes(f.getmask("\uffff")) for f in (face, light)]
+    greetings = "".join(g["note"] for g in load_json("greetings.json"))
+    for ch in set(greetings + "\u2014\u00b7\u201c\u201d\u00e9\u00f1") - {" "}:
+        if bytes(face.getmask(ch)) != blank[0]:
+            assert bytes(light.getmask(ch)) != blank[1], ch
+
+
+def test_a_job_can_be_for_some_weekdays() -> None:
+    tuesday = date(2026, 12, 22)
+    assert segments.job_on("Feed the cat", tuesday) == "Feed the cat"
+    assert segments.job_on("Note: bring a coat", tuesday) == "Note: bring a coat"
+    for text in ("Tuesday: Laundry", "tuesdays: Laundry", "Mon, Tue and Fri: Laundry"):
+        assert segments.job_on(text, tuesday) == "Laundry"
+        assert segments.job_on(text, date(2026, 12, 24)) is None
+
+
+def test_every_icon_can_be_printed() -> None:
+    blank = slip_layout.Image.new("L", (28, 28), 255).tobytes()
+    drawn = {name: slip_layout._icon(name).tobytes() for name in slip_layout.ICONS}
+    assert blank not in drawn.values() and len(set(drawn.values())) == len(drawn)
+
+
+def test_every_occasion_has_a_picture() -> None:
+    assert set(slip_layout.OCCASIONS.values()) <= set(slip_layout.ICONS)
+    canvas = Canvas(576)
+    slip_layout.holiday(canvas, "Christmas Eve", "Today is Christmas Eve.")
+    alone = canvas.render()[0].height
+    canvas = Canvas(576)
+    slip_layout.holiday(canvas, "Halloween", "Costumes and carved pumpkins. " * 6)
+    assert canvas.render()[0].height > alone

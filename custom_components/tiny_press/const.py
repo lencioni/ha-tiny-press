@@ -131,6 +131,7 @@ class PrintType(StrEnum):
     PUZZLE_PACK = "puzzle_pack"
     STORY = "story"
     MORNING_SLIP = "morning_slip"
+    PERSON_SLIP = "person_slip"
     HISTORY = "history"
     FEED = "feed"
     KID_SUDOKU = "kid_sudoku"

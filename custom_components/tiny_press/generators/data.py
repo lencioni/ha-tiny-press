@@ -23,6 +23,9 @@ FILES = (
     "vocab.json",
     "observances.json",
     "pictures.json",
+    "trivia.json",
+    "greetings.json",
+    "kid_words.json",
 )
 
 

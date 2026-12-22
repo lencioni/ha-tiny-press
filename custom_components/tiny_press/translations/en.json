@@ -368,6 +368,7 @@
         "puzzle_pack": "Puzzle pack (sudoku, crossword and cryptogram)",
         "story": "Bedtime story",
         "morning_slip": "Morning slip",
+        "person_slip": "Daily slip for one person",
         "recipe": "Recipe (from Tandoor)"
       }
     },
@@ -744,6 +745,9 @@
     },
     "no_story_in_progress": {
       "message": "{profile} has no story in progress. Start one with Bedtime story in choose-your-own-adventure mode."
+    },
+    "no_slip_plan": {
+      "message": "There's no slip set up for {profile}."
     },
     "story_preview": {
       "message": "Stories can't be previewed. Print one with tiny_press.print_story."

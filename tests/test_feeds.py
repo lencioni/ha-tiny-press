@@ -478,3 +478,19 @@ async def test_voice_and_llm_feed(
         )
     )
     assert result.data["printed"] is True and result.data["feed"] == "Example Blog"
+
+
+def test_short_links_come_from_the_story_id() -> None:
+    long = "https://news.example.com/2026/12/22/a-long-headline/"
+
+    def short(guid: str) -> str | None:
+        feed = (
+            "<rss><channel><title>N</title><item><title>T</title>"
+            f"<link>{long}</link><guid>{guid}</guid></item></channel></rss>"
+        )
+        return parse_feed(feed.encode()).items[0].short
+
+    assert short("https://news.example.com/?p=12") == "https://news.example.com/?p=12"
+    assert short("https://other.example.com/?p=12") is None
+    assert short("https://news.example.com/x") is None
+    assert short("12") is None
