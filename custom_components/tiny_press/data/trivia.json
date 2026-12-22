@@ -1,0 +1,350 @@
+{
+ "kid": [
+  {
+   "q": "Which planet spins tipped over on its side?",
+   "a": "Uranus"
+  },
+  {
+   "q": "What is the hardest natural material?",
+   "a": "Diamond"
+  },
+  {
+   "q": "What is the capital of Australia?",
+   "a": "Canberra"
+  },
+  {
+   "q": "Which ocean lies between Africa and Australia?",
+   "a": "The Indian Ocean"
+  },
+  {
+   "q": "What do you call animals that are active at night?",
+   "a": "Nocturnal"
+  },
+  {
+   "q": "What is 12 times 12?",
+   "a": "144"
+  },
+  {
+   "q": "Which gas makes up most of the air?",
+   "a": "Nitrogen"
+  },
+  {
+   "q": "What is Earth's largest desert, if cold ones count?",
+   "a": "Antarctica"
+  },
+  {
+   "q": "Which metal is liquid at room temperature?",
+   "a": "Mercury"
+  },
+  {
+   "q": "What does a paleontologist study?",
+   "a": "Fossils"
+  },
+  {
+   "q": "How many bones does a grown-up have?",
+   "a": "206"
+  },
+  {
+   "q": "What is the longest bone in your body?",
+   "a": "The thigh bone (femur)"
+  },
+  {
+   "q": "Which country gave the U.S. the Statue of Liberty?",
+   "a": "France"
+  },
+  {
+   "q": "What is a group of crows called?",
+   "a": "A murder"
+  },
+  {
+   "q": "On which planet is a day longer than a year?",
+   "a": "Venus"
+  },
+  {
+   "q": "Which two kinds of mammals lay eggs?",
+   "a": "Platypuses and echidnas"
+  },
+  {
+   "q": "Which state is made only of islands?",
+   "a": "Hawaii"
+  },
+  {
+   "q": "Which Great Lake touches Minnesota?",
+   "a": "Lake Superior"
+  },
+  {
+   "q": "What is Minnesota's state bird?",
+   "a": "The common loon"
+  },
+  {
+   "q": "How many states share a land or river border with Minnesota?",
+   "a": "Four"
+  },
+  {
+   "q": "What number is the Roman numeral L?",
+   "a": "50"
+  },
+  {
+   "q": "How many seconds are in an hour?",
+   "a": "3,600"
+  },
+  {
+   "q": "What do you call a shape with seven sides?",
+   "a": "A heptagon"
+  },
+  {
+   "q": "Which Australian animal has fingerprints a lot like ours?",
+   "a": "The koala"
+  },
+  {
+   "q": "Which continent has the most countries?",
+   "a": "Africa"
+  },
+  {
+   "q": "What color is a polar bear's skin?",
+   "a": "Black"
+  },
+  {
+   "q": "What line runs around the middle of the Earth?",
+   "a": "The equator"
+  },
+  {
+   "q": "Which instrument usually has 88 keys?",
+   "a": "The piano"
+  },
+  {
+   "q": "What is melted rock called while it's still underground?",
+   "a": "Magma"
+  },
+  {
+   "q": "What causes most of the ocean's tides?",
+   "a": "The Moon's gravity"
+  },
+  {
+   "q": "Which dinosaur's name means \"three-horned face\"?",
+   "a": "Triceratops"
+  },
+  {
+   "q": "How many legs does a lobster have, counting its claws?",
+   "a": "Ten"
+  },
+  {
+   "q": "About how long does sunlight take to reach us?",
+   "a": "About 8 minutes"
+  },
+  {
+   "q": "What is the smallest prime number?",
+   "a": "2"
+  },
+  {
+   "q": "What is three quarters of 100?",
+   "a": "75"
+  },
+  {
+   "q": "Which people built Machu Picchu?",
+   "a": "The Inca"
+  },
+  {
+   "q": "What was the first animal to orbit the Earth?",
+   "a": "Laika, a dog"
+  },
+  {
+   "q": "Who was the first person to walk on the Moon?",
+   "a": "Neil Armstrong"
+  },
+  {
+   "q": "What is the biggest organ inside your body?",
+   "a": "The liver"
+  },
+  {
+   "q": "What do you call a word that reads the same backward?",
+   "a": "A palindrome"
+  },
+  {
+   "q": "Which bird can fly backward?",
+   "a": "The hummingbird"
+  },
+  {
+   "q": "How many zeros are in a billion?",
+   "a": "Nine"
+  },
+  {
+   "q": "Which blood cells fight germs?",
+   "a": "White blood cells"
+  },
+  {
+   "q": "What does a barometer measure?",
+   "a": "Air pressure"
+  },
+  {
+   "q": "What is the biggest kind of shark?",
+   "a": "The whale shark"
+  },
+  {
+   "q": "Which country has the most people?",
+   "a": "India"
+  },
+  {
+   "q": "Which ocean is the smallest?",
+   "a": "The Arctic Ocean"
+  },
+  {
+   "q": "What do you call a scientist who studies weather?",
+   "a": "A meteorologist"
+  },
+  {
+   "q": "Snails, squid and clams are all what?",
+   "a": "Mollusks"
+  },
+  {
+   "q": "A square has sides of 9 inches. How far is it all the way around?",
+   "a": "36 inches"
+  },
+  {
+   "q": "Which planet has a storm called the Great Red Spot?",
+   "a": "Jupiter"
+  },
+  {
+   "q": "What two things make rust, along with water?",
+   "a": "Iron and oxygen"
+  },
+  {
+   "q": "At what temperature (°F) does water boil at sea level?",
+   "a": "212"
+  },
+  {
+   "q": "Which sense uses bones called the hammer, anvil and stirrup?",
+   "a": "Hearing"
+  },
+  {
+   "q": "What is the name of our galaxy?",
+   "a": "The Milky Way"
+  },
+  {
+   "q": "How many chambers does your heart have?",
+   "a": "Four"
+  },
+  {
+   "q": "What do you call a baby swan?",
+   "a": "A cygnet"
+  },
+  {
+   "q": "Which is the only planet not named after a god or goddess?",
+   "a": "Earth"
+  }
+ ],
+ "books": [
+  {
+   "q": "In Fourth Wing, what are Violet's two dragons called?",
+   "a": "Tairn and Andarna"
+  },
+  {
+   "q": "Who wrote Fourth Wing?",
+   "a": "Rebecca Yarros"
+  },
+  {
+   "q": "In which Emily Henry novel do two writers live next door at the lake?",
+   "a": "Beach Read"
+  },
+  {
+   "q": "In which Emily Henry novel do two best friends travel every summer?",
+   "a": "People We Meet on Vacation"
+  },
+  {
+   "q": "What is Nora's job in Book Lovers?",
+   "a": "Literary agent"
+  },
+  {
+   "q": "Who is the main character of A Court of Thorns and Roses?",
+   "a": "Feyre"
+  },
+  {
+   "q": "Whom does Evelyn Hugo choose to write her life story?",
+   "a": "Monique Grant"
+  },
+  {
+   "q": "Which band helped inspire Daisy Jones & The Six?",
+   "a": "Fleetwood Mac"
+  },
+  {
+   "q": "What sport is Carrie Soto Is Back about?",
+   "a": "Tennis"
+  },
+  {
+   "q": "Who falls for the First Son in Red, White & Royal Blue?",
+   "a": "Prince Henry"
+  },
+  {
+   "q": "Which Casey McQuiston romance happens on the Q train?",
+   "a": "One Last Stop"
+  },
+  {
+   "q": "Which romance author is also a neuroscientist?",
+   "a": "Ali Hazelwood"
+  },
+  {
+   "q": "What do Sam and Sadie make in Tomorrow, and Tomorrow, and Tomorrow?",
+   "a": "Video games"
+  },
+  {
+   "q": "What is Elizabeth Zott's TV show in Lessons in Chemistry?",
+   "a": "Supper at Six"
+  },
+  {
+   "q": "What does each book hold in The Midnight Library?",
+   "a": "A life Nora could have lived"
+  },
+  {
+   "q": "Who wrote The House in the Cerulean Sea?",
+   "a": "TJ Klune"
+  },
+  {
+   "q": "What is Addie LaRue's curse?",
+   "a": "Everyone forgets her"
+  },
+  {
+   "q": "What does the town call Kya in Where the Crawdads Sing?",
+   "a": "The Marsh Girl"
+  },
+  {
+   "q": "Who wrote Normal People?",
+   "a": "Sally Rooney"
+  },
+  {
+   "q": "Which Kristin Hannah novel follows an army nurse in Vietnam?",
+   "a": "The Women"
+  },
+  {
+   "q": "Which Percival Everett novel retells Huckleberry Finn?",
+   "a": "James"
+  },
+  {
+   "q": "Which novel moves David Copperfield to Appalachia?",
+   "a": "Demon Copperhead"
+  },
+  {
+   "q": "Where do the sleuths live in The Thursday Murder Club?",
+   "a": "A retirement village"
+  },
+  {
+   "q": "What is Klara in Klara and the Sun?",
+   "a": "An Artificial Friend, a robot"
+  },
+  {
+   "q": "Which Madeline Miller novel is about Achilles and Patroclus?",
+   "a": "The Song of Achilles"
+  },
+  {
+   "q": "What does the orc open in Legends & Lattes?",
+   "a": "A coffee shop"
+  },
+  {
+   "q": "Which animal helps narrate Remarkably Bright Creatures?",
+   "a": "An octopus, Marcellus"
+  },
+  {
+   "q": "What does Ryland Grace name his alien friend in Project Hail Mary?",
+   "a": "Rocky"
+  }
+ ]
+}

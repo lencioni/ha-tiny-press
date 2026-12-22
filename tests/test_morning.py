@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -265,6 +266,7 @@ async def test_morning_slip_minimal(
     aioclient_mock.get(WIKIQUOTE_URL, status=503)
     await _setup(hass, config_entry, morning_bottom=bottom)
     res = await _slip(hass)
+    await asyncio.wait_for(printer.received.wait(), 5)  # the job is on its way
     assert res["events"] == 0 and res["weather"] is None and res["todos"] == 0
     store = config_entry.runtime_data.store
     if bottom == "none":
@@ -273,18 +275,124 @@ async def test_morning_slip_minimal(
         assert store.recent("word") == []  # picked by date, not a rotation
     else:
         assert len(store.recent(bottom)) == 1
-    with pytest.raises(ServiceValidationError, match="can't be previewed"):
-        await hass.services.async_call(
-            DOMAIN,
-            "preview",
-            {"type": "morning_slip"},
-            blocking=True,
-            return_response=True,
-        )
+    # A preview renders the slip but doesn't count its joke or fact as told.
+    remembered = {kind: store.recent(kind) for kind in ("joke", "fact")}
+    jobs_before = len(printer.jobs)
+    preview = await hass.services.async_call(
+        DOMAIN,
+        "preview",
+        {"type": "morning_slip"},
+        blocking=True,
+        return_response=True,
+    )
+    assert preview["image"].startswith("data:image/png;base64,")
+    assert {kind: store.recent(kind) for kind in ("joke", "fact")} == remembered
+    assert len(printer.jobs) == jobs_before  # nothing printed
     via_print = await hass.services.async_call(
         DOMAIN, "print", {"type": "morning_slip"}, blocking=True, return_response=True
     )
     assert via_print["type"] == "morning_slip"
+
+
+async def test_morning_slip_several_bottom_parts(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    printer: FakePrinter,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    from custom_components.tiny_press.services import async_build_morning_slip
+
+    aioclient_mock.get(WIKIQUOTE_API_URL, status=429)  # live quote fails: bundled
+    aioclient_mock.get(WIKIQUOTE_URL, status=503)
+    await _setup(
+        hass, config_entry, morning_bottom=["joke", "fact", "quote", "word", "puzzle"]
+    )
+    coordinator = config_entry.runtime_data
+    slip = await async_build_morning_slip(hass, coordinator)
+    assert slip.joke is not None and slip.joke.punchline
+    assert slip.fact is not None and not slip.fact.punchline
+    assert slip.quote is not None and slip.word is not None
+    assert slip.puzzle is not None
+    for kind in ("joke", "fact", "quote"):
+        assert len(coordinator.store.recent(kind)) == 1  # each part told once
+    await _slip(hass)
+    assert len(printer.jobs) == 1
+
+    # Nothing picked: no bottom at all.
+    hass.config_entries.async_update_entry(
+        config_entry, options={**config_entry.options, "morning_bottom": []}
+    )
+    await hass.async_block_till_done()
+    slip = await async_build_morning_slip(hass, config_entry.runtime_data)
+    assert (slip.joke, slip.fact, slip.quote, slip.word, slip.puzzle) == (None,) * 5
+
+
+async def test_busy_day_trims_the_slip(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    printer: FakePrinter,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    from custom_components.tiny_press.services import async_build_morning_slip
+
+    await hass.config.async_set_time_zone("America/Chicago")
+    freezer.move_to(datetime(2026, 12, 2, 12, 0, tzinfo=UTC))
+    meetings = 4
+
+    async def get_events(call: ServiceCall) -> dict[str, Any]:
+        events = [
+            {
+                "start": f"2026-12-02T{9 + i:02d}:00:00-06:00",
+                "end": f"2026-12-02T{9 + i:02d}:30:00-06:00",
+                "summary": f"Meeting {i}",
+            }
+            for i in range(meetings)
+        ]
+        events.append({"start": "2026-12-02", "end": "2026-12-03", "summary": "Trash"})
+        return {"calendar.work": {"events": events}}
+
+    hass.services.async_register(
+        "calendar", "get_events", get_events, supports_response=SupportsResponse.ONLY
+    )
+    hass.states.async_set("calendar.work", "off")
+    await _setup(
+        hass,
+        config_entry,
+        calendar_entities=["calendar.work"],
+        morning_bottom=["quote", "joke", "word"],
+        bottom_source="local",
+    )
+    coordinator = config_entry.runtime_data
+    # 4 meetings (the all-day event doesn't count): not busy, every part.
+    slip = await async_build_morning_slip(hass, coordinator, remember=False)
+    assert len(slip.events) == 5
+    assert slip.quote and slip.joke and slip.word
+
+    meetings = 5  # busy: only the first part picked
+    slip = await async_build_morning_slip(hass, coordinator, remember=False)
+    assert slip.quote is not None
+    assert slip.joke is None and slip.word is None and slip.headlines is None
+
+    hass.config_entries.async_update_entry(
+        config_entry, options={**config_entry.options, "busy_events": 0}
+    )
+    await hass.async_block_till_done()
+    slip = await async_build_morning_slip(
+        hass, config_entry.runtime_data, remember=False
+    )
+    assert slip.quote and slip.joke and slip.word  # 0: never busy
+
+
+def test_bottom_parts() -> None:
+    assert morning.bottom_parts(None) == ["joke"]  # never set: the old default
+    assert morning.bottom_parts("none") == []
+    assert morning.bottom_parts("feed") == ["quote"]  # v0.9.0's headlines bottom
+    assert morning.bottom_parts("word") == ["word"]
+    assert morning.bottom_parts(["quote", "feed", "joke", "bogus"]) == [
+        "quote",
+        "joke",
+    ]
+    assert morning.bottom_parts([]) == []
 
 
 async def test_calendar_errors_are_quiet(

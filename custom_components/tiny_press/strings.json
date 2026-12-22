@@ -69,7 +69,8 @@
           "calendar_entities": "Morning slip calendars",
           "tmdb_api_key": "TMDB API key (movie posters)",
           "todo_entities": "Morning slip to-do lists",
-          "morning_bottom": "Bottom of the morning slip",
+          "morning_bottom": "Bottom of the morning slip (pick any)",
+          "busy_events": "Busy day: timed events",
           "morning_feed": "Morning slip headlines",
           "morning_qr": "QR codes under the headlines",
           "quiet_start": "Auto-print quiet hours start",
@@ -87,7 +88,8 @@
           "calendar_entities": "Today's events from these calendars print on the morning slip, all-day events first.",
           "tmdb_api_key": "Optional. When one of today's events is a movie (\"Movie - Wicked\", or at a cinema such as AMC or Regal), the morning slip prints the film's poster. Get a free key at themoviedb.org → Settings → API (either the API key or the read access token works). Prints are credited \"Poster from TMDB\".",
           "todo_entities": "Optional. Unchecked items from these lists print as checkboxes. Leave empty for no to-dos.",
-          "morning_bottom": "What prints at the end of the morning slip.",
+          "morning_bottom": "What prints at the end of the morning slip. Pick as many as you like, or none.",
+          "busy_events": "On a day with at least this many timed events (all-day events don't count), the morning slip keeps only the first part of its bottom and skips the headlines. 0 turns this off.",
           "morning_feed": "The 3 newest headlines from this feed print on the morning slip, above its bottom. Leave empty for no headlines.",
           "morning_qr": "A row of small QR codes under the morning headlines, numbered to match them (three across on 80 mm paper), so you can open a story on your phone. A link too long to scan at that size is left out.",
           "quiet_start": "No feed auto-prints during quiet hours. Clear both times to allow printing at any hour.",
@@ -366,6 +368,7 @@
         "puzzle_pack": "Puzzle pack (sudoku, crossword and cryptogram)",
         "story": "Bedtime story",
         "morning_slip": "Morning slip",
+        "person_slip": "Daily slip for one person",
         "recipe": "Recipe (from Tandoor)"
       }
     },
@@ -412,8 +415,7 @@
         "fact": "A fun fact",
         "quote": "A quote of the day (Wikiquote when the source is Online, else public domain)",
         "word": "A hard vocabulary word with its definition",
-        "puzzle": "A small sudoku (adult profile's difficulty)",
-        "none": "Nothing"
+        "puzzle": "A small sudoku (adult profile's difficulty)"
       }
     },
     "history_style": {
@@ -643,6 +645,14 @@
         "name": "Print next meal"
       }
     },
+    "image": {
+      "preview": {
+        "name": "Preview"
+      },
+      "profile_preview": {
+        "name": "{name} preview"
+      }
+    },
     "select": {
       "maze_difficulty": {
         "name": "Maze difficulty",
@@ -736,14 +746,14 @@
     "no_story_in_progress": {
       "message": "{profile} has no story in progress. Start one with Bedtime story in choose-your-own-adventure mode."
     },
+    "no_slip_plan": {
+      "message": "There's no slip set up for {profile}."
+    },
     "story_preview": {
       "message": "Stories can't be previewed. Print one with tiny_press.print_story."
     },
     "morning_once_a_day": {
       "message": "The morning slip has already been printed from the kid dashboard today. See you tomorrow!"
-    },
-    "morning_preview": {
-      "message": "The morning slip can't be previewed. Print it with tiny_press.print_morning_slip."
     },
     "history_unavailable": {
       "message": "History needs the Recorder integration, which isn't running."

@@ -18,6 +18,7 @@ import html
 from html.parser import HTMLParser
 import json
 import re
+from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
 MAX_ITEMS = 10
@@ -46,6 +47,7 @@ class FeedItem:
     link: str | None = None
     published: datetime | None = None
     summary: str = ""
+    short: str | None = None  # a shorter link to the same story
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +145,20 @@ def _safe_link(value: str | None) -> str | None:
     return value if value.startswith(("https://", "http://")) else None
 
 
+def _short_link(link: str | None, guid: str | None) -> str | None:
+    """Return the ``?p=123`` address WordPress gives as a story's id.
+
+    It redirects to the story, and makes a much smaller QR code.
+    """
+    short = _safe_link(guid)
+    if not link or not short or len(short) >= len(link):
+        return None
+    parts = urlsplit(short)
+    if parts.netloc != urlsplit(link).netloc or not re.fullmatch(r"p=\d+", parts.query):
+        return None
+    return short
+
+
 def parse_feed(data: bytes, limit: int = MAX_ITEMS) -> Feed:
     """Parse RSS 2.0, RSS 1.0 (RDF) or Atom bytes."""
     if b"<!ENTITY" in data[:4096].upper():
@@ -176,12 +192,14 @@ def parse_feed(data: bytes, limit: int = MAX_ITEMS) -> Feed:
         link = _safe_link(_find_text(channel, f"{ns}link"))
         for item in (root if rdf else channel).findall(f"{ns}item"):
             summary = _find_text(item, f"{ns}description", f"{CONTENT}encoded")
+            address = _safe_link(_find_text(item, f"{ns}link", "guid"))
             items.append(
                 FeedItem(
                     html_to_text(_find_text(item, f"{ns}title")),
-                    _safe_link(_find_text(item, f"{ns}link", "guid")),
+                    address,
                     _date(_find_text(item, "pubDate", f"{DC}date")),
                     shorten(html_to_text(summary)),
+                    _short_link(address, _find_text(item, "guid")),
                 )
             )
     else:

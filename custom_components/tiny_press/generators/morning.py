@@ -21,8 +21,33 @@ from .weather import WeatherReport
 
 MAX_EVENTS = 10
 MAX_TODOS_PER_LIST = 8
-BOTTOM_OPTIONS = ("joke", "fact", "quote", "word", "puzzle", "none")
+BOTTOM_PARTS = ("joke", "fact", "quote", "word", "puzzle")
+
+
+def bottom_parts(value: Any) -> list[str]:
+    """Return the parts picked for the slip's bottom, in the order picked.
+
+    Older entries store one choice as a string: "none" is no parts, and
+    v0.9.0's "feed" is now a quote (headlines are their own setting).
+    """
+    if value is None:
+        value = "joke"
+    picked = [value] if isinstance(value, str) else list(value)
+    parts: list[str] = []
+    for choice in picked:
+        part = "quote" if choice == "feed" else choice
+        if part in BOTTOM_PARTS and part not in parts:
+            parts.append(part)
+    return parts
+
+
 MORNING_HEADLINES = 3
+
+
+def is_busy(events: tuple[Event, ...], more: int, limit: int) -> bool:
+    """Whether the day has at least ``limit`` timed events (0: never busy)."""
+    timed = sum(1 for event in events if not event.all_day) + more
+    return limit > 0 and timed >= limit
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,6 +174,7 @@ class MorningSlip:
     more_events: int
     todos: tuple[tuple[str, tuple[str, ...]], ...] = ()  # (list name, items)
     joke: Joke | None = None
+    fact: Joke | None = None
     puzzle: Sudoku | None = None
     quote: Quote | None = None
     word: Word | None = None
@@ -188,6 +214,13 @@ def _time_label(moment: datetime) -> str:
     return moment.strftime("%-I:%M %p")
 
 
+def _whole_days(item: dict[str, Any]) -> bool:
+    """Whether a timed event runs midnight to midnight, so is really all day."""
+    start, end = str(item.get("start") or ""), str(item.get("end") or "")
+    midnight = "T00:00:00"
+    return midnight in start and midnight in end and start != end
+
+
 def build_events(
     raw: dict[str, list[dict[str, Any]]],
     day: date,
@@ -211,7 +244,7 @@ def build_events(
                 continue
             seen.add(key)
             where = short_location(item.get("location"))
-            if "T" not in start:  # all-day: a plain date
+            if "T" not in start or _whole_days(item):
                 events.append(Event("All day", title, True, (0, title.lower()), where))
                 continue
             moment = datetime.fromisoformat(start.replace("Z", "+00:00"))

@@ -38,6 +38,10 @@ def bottom_source(options: Any) -> str:
 
 CONF_MORNING_FEED: Final = "morning_feed"
 CONF_MORNING_QR: Final = "morning_qr"  # QR codes under the morning headlines
+# A day with this many timed events is busy: the morning slip keeps one bottom
+# part and skips the headlines. 0 turns it off.
+CONF_BUSY_EVENTS: Final = "busy_events"
+DEFAULT_BUSY_EVENTS: Final = 5
 CONF_TMDB_KEY: Final = "tmdb_api_key"  # movie posters on the morning slip
 # Holidays and themes (Configure -> Holidays and themes).
 CONF_THEME: Final = "theme"  # auto | off | a fixed theme (themes.json key)
@@ -127,6 +131,7 @@ class PrintType(StrEnum):
     PUZZLE_PACK = "puzzle_pack"
     STORY = "story"
     MORNING_SLIP = "morning_slip"
+    PERSON_SLIP = "person_slip"
     HISTORY = "history"
     FEED = "feed"
     KID_SUDOKU = "kid_sudoku"

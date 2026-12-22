@@ -40,6 +40,7 @@ from .const import (
     ATTR_TEXT,
     ATTR_TITLE,
     ATTR_TYPE,
+    CONF_BUSY_EVENTS,
     CONF_CALENDARS,
     CONF_CUSTOM_DAYS,
     CONF_EXCLUDED_DAYS,
@@ -56,6 +57,7 @@ from .const import (
     CONF_TMDB_KEY,
     CONF_TODOS,
     CONF_WEATHER,
+    DEFAULT_BUSY_EVENTS,
     DOMAIN,
     EVENT_RATE_LIMITED,
     PAPER_80MM,
@@ -100,6 +102,7 @@ from .recipes import (
     async_print_recipe,
     async_search,
 )
+from .slips import async_person_slip_job
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -534,9 +537,11 @@ async def async_build_job(
                         theme=theme[0],
                     )
         case PrintType.MORNING_SLIP:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key="morning_preview"
+            return jobs.morning_job(
+                await async_build_morning_slip(hass, coordinator, remember=False)
             )
+        case PrintType.PERSON_SLIP:
+            return await async_person_slip_job(hass, coordinator, profile)
         case PrintType.STORY:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="story_preview"
@@ -967,6 +972,7 @@ async def _async_public_holidays(
         for event in (data or {}).get("events") or []:
             start_value = str(event.get("start") or "")
             summary = " ".join(str(event.get("summary") or "").split())
+            summary = summary.replace(" (substitute)", " (observed)")
             if summary and "T" not in start_value and start_value == today.isoformat():
                 names.setdefault(summary, None)
     return list(names)
@@ -986,6 +992,24 @@ async def async_morning_slip(
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="morning_once_a_day"
         )
+    slip = await async_build_morning_slip(hass, coordinator)
+    response = await coordinator.async_print(jobs.morning_job(slip))
+    if kid_mode:
+        coordinator.store.set_setting(kid_key, today.isoformat())
+    # Cards grey the Morning slip out once it's printed today, for everyone.
+    coordinator.store.set_setting(SETTING_MORNING_LAST, dt_util.utcnow().isoformat())
+    coordinator.async_update_listeners()
+    return response
+
+
+async def async_build_morning_slip(
+    hass: HomeAssistant, coordinator: TinyPressCoordinator, *, remember: bool = True
+) -> morning.MorningSlip:
+    """Gather today's morning slip.
+
+    A preview passes ``remember=False``, so it doesn't count its joke as told.
+    """
+    today = dt_util.now().date()
     options = coordinator.config_entry.options
     try:
         weather = await async_weather_report(hass, coordinator)
@@ -1045,49 +1069,61 @@ async def async_morning_slip(
     also = tuple(o.name for o in found[1:3])
     theme = current_theme(hass, coordinator)
 
-    bottom = options.get(CONF_MORNING_BOTTOM, "joke")
-    if bottom == "feed":  # v0.9.0's headlines bottom: headlines are their own part now
-        bottom = "quote"
-    if bottom == "joke" and any(o.solemn for o in found):
-        bottom = "fact"  # no jokes on a solemn day such as Yom Kippur
-    joke = None
+    parts = morning.bottom_parts(options.get(CONF_MORNING_BOTTOM))
+    busy = morning.is_busy(
+        events, more, int(options.get(CONF_BUSY_EVENTS, DEFAULT_BUSY_EVENTS))
+    )
+    if busy:  # a full calendar: one bottom part and no headlines
+        parts = parts[:1]
+    if "joke" in parts and any(o.solemn for o in found):
+        # No jokes on a solemn day such as Yom Kippur: a fun fact instead.
+        parts = [p for p in parts if p != "joke"]
+        if "fact" not in parts:
+            parts.append("fact")
+    told: dict[str, Joke | None] = {"joke": None, "fact": None}
     puzzle = None
     quote = None
     word = None
     # Headlines from the picked feed are their own part of the slip.
-    headlines = await _morning_headlines(hass, coordinator)
-    if bottom in ("joke", "fact"):
-        kind = PrintType.JOKE if bottom == "joke" else PrintType.FACT
-        kid = coordinator.kid_profile()
-        if theme[1]:  # a recognized day: its own joke or fact, when it has one
-            joke = await async_themed_joke(hass, coordinator, kind.value, *theme)
-        if joke is None and coordinator.use_ai_jokes:
-            joke = await async_ai_joke(
-                hass, coordinator.ai_task_entity, kind.value, kid
+    headlines = None if busy else await _morning_headlines(hass, coordinator)
+    for part in parts:
+        if part in ("joke", "fact"):
+            kind = PrintType.JOKE if part == "joke" else PrintType.FACT
+            kid = coordinator.kid_profile()
+            told_one = None
+            if theme[1]:  # a recognized day: its own joke or fact, when it has one
+                told_one = await async_themed_joke(
+                    hass, coordinator, kind.value, *theme
+                )
+            if told_one is None and coordinator.use_ai_jokes:
+                told_one = await async_ai_joke(
+                    hass, coordinator.ai_task_entity, kind.value, kid
+                )
+            if told_one is None:
+                told_one = await hass.async_add_executor_job(
+                    jobs.offline_joke, kind.value, None, coordinator.store.recent(kind)
+                )
+                if remember and told_one.index is not None:
+                    coordinator.store.remember(kind, told_one.index)
+            told[part] = told_one
+        elif part == "quote":
+            quote = await _morning_quote(hass, coordinator)
+        elif part == "word":
+            # The same word all day; no word repeats within a year.
+            word = await hass.async_add_executor_job(morning.word_for_day, today)
+        elif part == "puzzle":
+            level = coordinator.adult_profile().difficulty
+            puzzle = await hass.async_add_executor_job(
+                sudoku_gen.generate, 6, level, jobs.new_seed()
             )
-        if joke is None:
-            joke = await hass.async_add_executor_job(
-                jobs.offline_joke, kind.value, None, coordinator.store.recent(kind)
-            )
-            if joke.index is not None:
-                coordinator.store.remember(kind, joke.index)
-    elif bottom == "quote":
-        quote = await _morning_quote(hass, coordinator)
-    elif bottom == "word":
-        # The same word all day; no word repeats within a year.
-        word = await hass.async_add_executor_job(morning.word_for_day, today)
-    elif bottom == "puzzle":
-        level = coordinator.adult_profile().difficulty
-        puzzle = await hass.async_add_executor_job(
-            sudoku_gen.generate, 6, level, jobs.new_seed()
-        )
-    slip = morning.MorningSlip(
+    return morning.MorningSlip(
         day=today,
         weather=weather,
         events=events,
         more_events=more,
         todos=morning.build_todos(raw_todos),
-        joke=joke,
+        joke=told["joke"],
+        fact=told["fact"],
         puzzle=puzzle,
         quote=quote,
         word=word,
@@ -1098,13 +1134,6 @@ async def async_morning_slip(
         banner=banner,
         also=also,
     )
-    response = await coordinator.async_print(jobs.morning_job(slip))
-    if kid_mode:
-        coordinator.store.set_setting(kid_key, today.isoformat())
-    # Cards grey the Morning slip out once it's printed today, for everyone.
-    coordinator.store.set_setting(SETTING_MORNING_LAST, dt_util.utcnow().isoformat())
-    coordinator.async_update_listeners()
-    return response
 
 
 STATS_AFTER = timedelta(days=3)  # longer periods use hourly long-term statistics

@@ -183,6 +183,9 @@ class TinyPressCoordinator(DataUpdateCoordinator[PrinterState]):
         self.spelling_clues: dict[tuple[str, str], str] = {}
         # Tandoor's meal plan (set up in __init__ when Tandoor is configured).
         self.meal_plan: MealPlanWatcher | None = None
+        # The latest preview per profile name (None: no profile), as PNG bytes
+        # and when it was made. The preview image entities show these.
+        self.previews: dict[str | None, tuple[bytes, datetime]] = {}
         self.queue = PrintQueue(
             PrinterTransport(entry.data[CONF_HOST], entry.data[CONF_PORT])
         )
@@ -283,23 +286,25 @@ class TinyPressCoordinator(DataUpdateCoordinator[PrinterState]):
         max_dots = self._max_dots(job)
         width = self.width
 
-        def render() -> tuple[str, float, bool]:
+        def render() -> tuple[bytes, float, bool]:
             parts, height, extra_mm, truncated = render_job(job, width, max_dots)
             image = _stack([part for part, _ in parts], width)
             buffer = io.BytesIO()
             image.save(buffer, format="PNG", optimize=True)
-            encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
             length = height / DOTS_PER_MM + FEED_MM + extra_mm
-            return f"data:image/png;base64,{encoded}", length, truncated
+            return buffer.getvalue(), length, truncated
 
         try:
-            image, length, truncated = await self.hass.async_add_executor_job(render)
+            png, length, truncated = await self.hass.async_add_executor_job(render)
         except (OSError, ValueError) as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="render_failed",
                 translation_placeholders={"error": str(err)},
             ) from err
+        self.previews[job.profile] = (png, dt_util.utcnow())
+        self.async_update_listeners()
+        image = f"data:image/png;base64,{base64.b64encode(png).decode('ascii')}"
         return {
             "print_id": job.print_id,
             "type": job.type,

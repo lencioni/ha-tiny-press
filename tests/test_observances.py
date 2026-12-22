@@ -365,7 +365,8 @@ async def test_no_jokes_on_a_solemn_day(
             DOMAIN, "print_morning_slip", {}, blocking=True, return_response=True
         )
     assert captured[0].banner.id == "yom_kippur"
-    assert captured[0].joke.kind == "fact"  # the joke bottom becomes a fact
+    assert captured[0].joke is None  # the joke bottom becomes a fact
+    assert captured[0].fact.kind == "fact"
 
 
 @pytest.mark.parametrize("width", sorted(PAPER_DOTS.values()))

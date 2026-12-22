@@ -38,4 +38,7 @@ def test_fonts_have_licenses() -> None:
     fonts = COMPONENT / "render" / "fonts"
     assert (fonts / "OFL-AtkinsonHyperlegible.txt").is_file()
     assert (fonts / "OFL-JetBrainsMono.txt").is_file()
-    assert len(list(fonts.glob("*.ttf"))) == 4
+    assert (fonts / "OFL-NotoEmoji.txt").is_file()
+    assert (fonts / "OFL-AtkinsonHyperlegibleNext.txt").is_file()
+    assert (fonts / "LICENSE-MaterialDesignIcons.txt").is_file()
+    assert len(list(fonts.glob("*.ttf"))) == 7

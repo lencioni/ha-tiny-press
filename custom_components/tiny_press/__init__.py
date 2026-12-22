@@ -16,6 +16,7 @@ from .meal_plan import MealPlanWatcher
 from .recipes import tandoor_configured
 from .repairs import async_clear_offline_issue
 from .services import async_setup_services
+from .slips import async_setup_slips
 from .spelling_watch import SpellingWatcher
 from .store import TinyPressStore
 from .voice import async_setup_voice_service
@@ -23,6 +24,7 @@ from .voice import async_setup_voice_service
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
+    Platform.IMAGE,
     Platform.SELECT,
     Platform.SENSOR,
 ]
@@ -43,6 +45,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_voice_service(hass)
     # Read the bundled word lists, jokes and facts once, off the event loop.
     await hass.async_add_executor_job(preload)
+    await async_setup_slips(hass)
     await async_register_card(hass)
     return True
 

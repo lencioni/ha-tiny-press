@@ -180,11 +180,12 @@ async def test_options_settings(
         "weather_entity": None,
         "calendar_entities": [],
         "todo_entities": [],
-        "morning_bottom": "joke",
+        "morning_bottom": ["joke"],
         "bottom_source": "online",
         "quote_feed": None,
         "morning_feed": None,
         "morning_qr": True,
+        "busy_events": 5,
         "tmdb_api_key": None,
         "quiet_start": None,  # cleared: no quiet hours (the form suggests 9 PM-7 AM)
         "quiet_end": None,
