@@ -91,9 +91,11 @@ def solve(
     return ()
 
 
-def generate(difficulty: Difficulty | str, seed: int) -> Maze:
-    """Build a maze for a difficulty."""
+def generate(difficulty: Difficulty | str, seed: int, *, wide: bool = False) -> Maze:
+    """Build a maze for a difficulty, ``wide`` lies on its side to save paper."""
     cols, rows = SIZES[Difficulty(difficulty)]
+    if wide:
+        cols, rows = rows, cols
     return generate_size(cols, rows, seed)
 
 

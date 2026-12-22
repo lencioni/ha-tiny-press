@@ -112,15 +112,20 @@ MAX_THEMED = 4
 
 
 def generate(
-    difficulty: str, seed: int, extra: list[dict[str, str]] | None = None
+    difficulty: str,
+    seed: int,
+    extra: list[dict[str, str]] | None = None,
+    *,
+    count: int | None = None,
 ) -> Crossword:
     """Build a criss-cross crossword that fits within 13x13 cells.
 
     ``extra`` entries (``{"word", "clue"}``, a season or holiday theme) are
     tried first; up to ``MAX_THEMED`` of them can land in the grid.
+    ``count`` is how many words to aim for, instead of the difficulty's.
     """
     rng = random.Random(seed)
-    want = WORD_COUNT.get(difficulty, 10)
+    want = count or WORD_COUNT.get(difficulty, 10)
     share = TRICKY_SHARE.get(difficulty, 0.5)
     themed = [
         {"word": e["word"].upper(), "clue": e["clue"]}
@@ -204,6 +209,36 @@ def generate(
             )
         )
     return Crossword(bottom - top + 1, right - left + 1, tuple(entries))
+
+
+def _on_its_side(puzzle: Crossword) -> Crossword:
+    """Swap across and down, and number the answers again."""
+    starts = sorted({(e.col, e.row) for e in puzzle.entries})
+    entries = [
+        Entry(
+            starts.index((e.col, e.row)) + 1,
+            e.word,
+            e.col,
+            e.row,
+            "across" if e.direction == "down" else "down",
+            e.clue,
+        )
+        for e in puzzle.entries
+    ]
+    entries.sort(key=lambda e: (e.number, e.direction))
+    return Crossword(puzzle.cols, puzzle.rows, tuple(entries))
+
+
+def generate_small(
+    difficulty: str, seed: int, count: int = 7, tries: int = 16
+) -> Crossword:
+    """Build a crossword of a few words, the flattest of several tries."""
+    rng = random.Random(seed)
+    found = []
+    for _try in range(tries):
+        puzzle = generate(difficulty, rng.randrange(2**31), count=count)
+        found.append(puzzle if puzzle.rows <= puzzle.cols else _on_its_side(puzzle))
+    return min(found, key=lambda p: (-len(p.entries), p.rows, p.cols))
 
 
 def generate_from_words(

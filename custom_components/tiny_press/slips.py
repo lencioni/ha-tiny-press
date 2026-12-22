@@ -34,7 +34,7 @@ from .generators.rotation import Draw, Rotating, draw
 from .profiles import Profile, find_any_profile
 from .render.canvas import Canvas
 from .render.layout import make_print_id
-from .render.slip_layout import upside_down as draw_told
+from .render.slip_layout import credit_line as draw_credits, upside_down as draw_told
 
 if TYPE_CHECKING:
     from .coordinator import PrintJob, TinyPressCoordinator
@@ -69,6 +69,8 @@ class Block:
     # (label, answer) pairs, printed upside down at the very end of the slip,
     # where nobody reads them by accident.
     told: tuple[tuple[str, str], ...] = ()
+    # Where it came from. Printed once, in one small line that ends the slip.
+    credits: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,6 +153,8 @@ async def _prepare(
         block.draw(canvas)
         if block.told:
             draw_told(canvas, block.told)
+        if block.credits:
+            draw_credits(canvas, block.credits)
         return canvas.height
 
     try:
@@ -236,6 +240,8 @@ async def async_person_slip_job(
             block.draw(canvas)
         if told := tuple(t for block in blocks for t in block.told):
             draw_told(canvas, told)
+        if credits_ := tuple(c for block in blocks for c in block.credits):
+            draw_credits(canvas, credits_)
         return canvas
 
     return PrintJob(

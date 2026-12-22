@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from datetime import date, timedelta
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
@@ -173,6 +174,7 @@ async def test_segments_draw_on_both_papers(hass: HomeAssistant, width: int) -> 
         "maze",
         "word_search",
         "mini_sudoku",
+        "crossword",
         "coloring",
         "counting",
         "move",
@@ -597,6 +599,20 @@ def test_a_box_lines_its_text_up_with_the_heading() -> None:
     assert abs(starts[0] - starts[1]) <= 1
 
 
+def test_the_wide_maze_has_a_matching_answer_key() -> None:
+    from custom_components.tiny_press.generators import maze
+    from custom_components.tiny_press.jobs import answer_job
+    from custom_components.tiny_press.render import layout
+
+    puzzle = maze.generate("medium", 7, wide=True)
+    assert (puzzle.cols, puzzle.rows) == (18, 12)
+    data = {**puzzle.answer(), "seed": 7, "difficulty": "medium", "wide": True}
+    with patch.object(layout, "maze_page", wraps=layout.maze_page) as page:
+        entry = {"print_id": "ABCD", "type": "maze", "answer": data}
+        answer_job(entry).build(576)
+    assert page.call_args.args[1] == puzzle
+
+
 def test_clothes_sit_together_at_the_start() -> None:
     canvas = Canvas(576)
     slip_layout.wear(canvas, ("\U0001f9e5", "\U0001f9e3", "\U0001f9e4"), None)
@@ -606,10 +622,56 @@ def test_clothes_sit_together_at_the_start() -> None:
     assert right < canvas.width * 0.65
 
 
-def test_source_follows_the_text_on_its_line() -> None:
-    def height(**more: str) -> int:
+def test_credits_end_the_slip_once() -> None:
+    def height(*names: str) -> int:
         canvas = Canvas(576)
-        slip_layout.passage(canvas, "Fun fact", "Honey keeps.", **more)
+        slip_layout.credit_line(canvas, names)
         return canvas.render()[0].height
 
-    assert height(source="NOAA") == height() < height(credit="NOAA")
+    assert height("NOAA") == height("NOAA", "NOAA") < height(*map(str, range(99)))
+
+
+def test_clue_numbers_sit_under_the_arrow() -> None:
+    from custom_components.tiny_press.generators import crossword
+
+    puzzle = crossword.generate_small("medium", 3)
+    column = ImageOps.invert(slip_layout._clues(puzzle, "down", 270))
+    side = column.crop((0, 0, slip_layout.ICON + 2, column.height))
+    line = slip_layout.rich_text(270, [("1", True)], slip_layout.BODY)[0].height
+    middles = []
+    for top in range(0, side.height - line + 1, line):
+        if box := side.crop((0, top, side.width, top + line)).getbbox():
+            middles.append((box[0] + box[2]) / 2)
+    assert len(middles) >= 3
+    assert max(middles) - min(middles) <= 1
+
+
+def test_no_word_ends_a_text_alone() -> None:
+    from custom_components.tiny_press.render.canvas import wrap
+
+    face = font("sans", slip_layout.BODY, False)
+    text = "There are more than 1,400 kinds of barnacles in the world."
+    line = slip_layout.rich_text(560, [("a", False)], slip_layout.BODY)[0].height
+    helped = 0
+    for width in range(280, 561, 5):
+        greedy = wrap(text, face, width)
+        img, end = slip_layout.rich_text(width, [(text, False)], slip_layout.BODY)
+        assert img.height == line * len(greedy)  # never more paper
+        assert end > face.getlength("world.") + 10
+        helped += greedy[-1] == "world."
+    assert helped
+    # With only two words there's nothing to move.
+    word = "expialidocious."
+    _img, end = slip_layout.rich_text(
+        250, [(f"Supercalifragilistic {word}", False)], slip_layout.BODY
+    )
+    assert end == pytest.approx(face.getlength(word))
+
+
+def test_a_clock_time_stays_on_one_line() -> None:
+    face = font("sans", slip_layout.BODY, False)
+    width = int(face.getlength("The concert is at 7")) + 2
+    _img, end = slip_layout.rich_text(
+        width, [("The concert is at 7 PM", False)], slip_layout.BODY
+    )
+    assert end == pytest.approx(face.getlength("at 7 PM"), abs=1)

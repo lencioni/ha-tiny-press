@@ -13,11 +13,13 @@ from datetime import date
 from functools import lru_cache
 import itertools
 import math
+import re
 from typing import Any
 import unicodedata
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 
+from ..generators.crossword import Crossword
 from ..generators.day_weather import Hour, clock, falling, feels_different
 from ..generators.maze import Maze
 from ..generators.morning import Quote
@@ -27,6 +29,7 @@ from ..generators.word_search import WordSearch
 from .canvas import FONT_DIR, MARGIN, Canvas, font
 from .layout import (
     _checkbox_columns,
+    crossword_drawing,
     make_print_id,
     maze_drawing,
     sudoku_drawing,
@@ -113,9 +116,8 @@ def section(canvas: Canvas) -> None:
 
 
 LIGHT = "light"  # thin strokes: a printed dot is black or blank, never gray
-SOURCE = "source"  # thin and small, for a source right after the text
 
-type Runs = list[tuple[str, bool | str]]  # text: bold or not, LIGHT, SOURCE
+type Runs = list[tuple[str, bool | str]]  # text: bold or not, or LIGHT
 
 
 @lru_cache(maxsize=8)
@@ -123,6 +125,29 @@ def _light(px: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(
         str(FONT_DIR / "AtkinsonHyperlegibleNext-Light-Subset.ttf"), px
     )
+
+
+_CLOCK = re.compile(r"(\d) ([AP]M)\b")  # "7 PM" stays on one line
+type _Line = list[tuple[float, str, bool | str]]  # where, word, weight
+
+
+def _keep_company(
+    lines: list[_Line], faces: dict[bool | str, ImageFont.FreeTypeFont], width: int
+) -> None:
+    """Move a word down when the last line would have only one.
+
+    The line above has to keep two of its own.
+    """
+    if len(lines) < 2:
+        return
+    above, last = ([w for w in line if w[1]] for line in lines[-2:])
+    if len(last) != 1 or len(above) < 3:
+        return
+    _x, moved, moved_weight = above.pop()
+    _x, word, weight = last[0]
+    x = faces[moved_weight].getlength(moved + " ")
+    if x + faces[weight].getlength(word) <= width:
+        lines[-2:] = [above, [(0.0, moved, moved_weight), (x, word, weight)]]
 
 
 def rich_text(width: int, runs: Runs, px: int = 24) -> tuple[Image.Image, float]:
@@ -134,16 +159,15 @@ def rich_text(width: int, runs: Runs, px: int = 24) -> tuple[Image.Image, float]
         False: font("sans", px, False),
         True: font("sans", px, True),
         LIGHT: _light(px),
-        SOURCE: _light(round(px * SMALL / BODY)),
     }
     ascent, descent = faces[True].getmetrics()
     line_h = max(ascent + descent, round(px * (1.34 if px < 30 else 1.25)))
-    lines: list[list[tuple[float, str, bool | str]]] = [[]]
+    lines: list[_Line] = [[]]
     x = 0.0
     for text, bold in runs:
         face = faces[bold]
-        for word in text.split(" "):
-            rest = word
+        for word in _CLOCK.sub("\\1\u00a0\\2", text).split(" "):
+            rest = word.replace("\u00a0", " ")
             if x and x + face.getlength(rest) > width:
                 lines.append([])
                 x = 0.0
@@ -156,6 +180,7 @@ def rich_text(width: int, runs: Runs, px: int = 24) -> tuple[Image.Image, float]
                 rest = rest[cut:]
             lines[-1].append((x, rest, bold))
             x += face.getlength(rest + " ")
+    _keep_company(lines, faces, width)
     img = Image.new("L", (width, line_h * len(lines)), 255)
     pen = ImageDraw.Draw(img)
     for i, line in enumerate(lines):
@@ -179,6 +204,7 @@ def paragraph(canvas: Canvas, runs: Runs, px: int = BODY) -> None:
 
 # Small pictures for headings: solid Material Design Icons, crisp in black.
 ICONS = {
+    "across": "\U000f0054",
     "alert": "\U000f0026",
     "baseball": "\U000f0852",
     "basketball": "\U000f0806",
@@ -197,6 +223,7 @@ ICONS = {
     "comment": "\U000f0817",
     "countdown": "\U000f09d3",
     "dictionary": "\U000f061d",
+    "down": "\U000f0045",
     "earth": "\U000f01e7",
     "egg": "\U000f0ab0",
     "feather": "\U000f06d3",
@@ -212,9 +239,11 @@ ICONS = {
     "hockey": "\U000f087a",
     "key": "\U000f030b",
     "leaf": "\U000f032a",
+    "letters": "\U000f020d",
     "lightbulb": "\U000f06e8",
     "list_search": "\U000f13b8",
     "magnify": "\U000f0349",
+    "medal": "\U000f0987",
     "moon": "\U000f0594",
     "music": "\U000f0f70",
     "newspaper": "\U000f1001",
@@ -222,6 +251,7 @@ ICONS = {
     "party": "\U000f1056",
     "paw": "\U000f03e9",
     "peace": "\U000f0a51",
+    "pencil": "\U000f03eb",
     "pi": "\U000f03ff",
     "pin": "\U000f034e",
     "pine": "\U000f0405",
@@ -687,6 +717,12 @@ def upside_down(canvas: Canvas, told: tuple[tuple[str, str], ...]) -> None:
     canvas.drawing(page.render()[0].convert("L").rotate(180))
 
 
+def credit_line(canvas: Canvas, credits_: tuple[str, ...]) -> None:
+    """Add where things came from, each once, in small light type."""
+    section(canvas)
+    small(canvas, f"Sources: {', '.join(dict.fromkeys(credits_))}")
+
+
 def passage(
     canvas: Canvas,
     title: str,
@@ -695,23 +731,9 @@ def passage(
     *,
     icon: str | None = None,
     aside: str = "",
-    source: str | None = None,
 ) -> None:
-    """Add a titled bit of text.
-
-    ``source`` follows the text on the same line, ``credit`` gets its own.
-    """
-    titled(canvas, title, "" if source else text, icon, aside)
-    if source:
-        plain, together = [(text, False)], [(text, False), (f"\u00b7 {source}", SOURCE)]
-        tall = [
-            rich_text(canvas.inner, runs, BODY)[0].height for runs in (plain, together)
-        ]
-        if tall[0] == tall[1]:
-            paragraph(canvas, together)
-        else:  # no room left: the whole source goes under it
-            paragraph(canvas, plain)
-            small(canvas, source)
+    """Add a titled bit of text, ``credit`` gets its own line."""
+    titled(canvas, title, text, icon, aside)
     if credit:
         small(canvas, credit)
 
@@ -728,10 +750,8 @@ def word(canvas: Canvas, name: str, meaning: str, example: str | None) -> None:
 
 def quote(canvas: Canvas, said: Quote) -> None:
     """Add a quote and who said it."""
-    credit = f"\u2014 {said.author}" if said.author else ""
-    if said.credit:
-        credit += f" \u00b7 {said.credit}" if credit else said.credit
-    passage(canvas, "Quote", f"\u201c{said.text}\u201d", credit or None, icon="quote")
+    author = f"\u2014 {said.author}" if said.author else None
+    passage(canvas, "Quote", f"\u201c{said.text}\u201d", author, icon="quote")
 
 
 def headlines(
@@ -775,29 +795,73 @@ def headlines(
         canvas.drawing(block)
 
 
-def maze(canvas: Canvas, puzzle: Maze, print_id: str) -> None:
-    """Add a maze, a bit over half the paper's width."""
-    titled(canvas, "Maze", f"Start at the dot, find the star. #{print_id}", "sign")
-    _centered(canvas, maze_drawing(int(canvas.width * 0.62), puzzle))
+def maze(canvas: Canvas, puzzle: Maze) -> None:
+    """Add a maze as wide as the paper."""
+    titled(canvas, "Maze", "Start at the dot, find the star.", "sign")
+    canvas.drawing(maze_drawing(canvas.width, puzzle))
 
 
-def word_search(canvas: Canvas, puzzle: WordSearch, print_id: str) -> None:
+def word_search(canvas: Canvas, puzzle: WordSearch) -> None:
     """Add a word search with its word list."""
-    titled(canvas, "Word search", f"#{print_id}", "list_search")
-    _centered(canvas, word_search_drawing(int(canvas.width * 0.72), puzzle))
+    titled(canvas, "Word search", "", "list_search")
+    canvas.drawing(word_search_drawing(canvas.width, puzzle))
     canvas.space(4)
     canvas.drawing(_checkbox_columns(canvas.width, puzzle.words, px=22))
 
 
-def mini_sudoku(canvas: Canvas, puzzle: Sudoku, print_id: str) -> None:
+def mini_sudoku(canvas: Canvas, puzzle: Sudoku) -> None:
     """Add a small sudoku."""
     titled(
         canvas,
         "Mini sudoku",
-        f"Write 1 to {puzzle.size} once in every row, column and box. #{print_id}",
+        f"Write 1 to {puzzle.size} once in every row, column and box.",
         "grid",
     )
-    _centered(canvas, sudoku_drawing(int(canvas.width * 0.58), puzzle))
+    _centered(canvas, sudoku_drawing(int(canvas.width * 0.8), puzzle))
+
+
+def crossword(canvas: Canvas, puzzle: Crossword) -> None:
+    """Add a crossword with its clues, across first."""
+    titled(canvas, "Crossword", "", "pencil")
+    canvas.space(4)
+    canvas.drawing(crossword_drawing(canvas.width, puzzle))
+    canvas.space(8)
+    gap = 20
+    column = (canvas.inner - gap) // 2
+    sides = [_clues(puzzle, direction, column) for direction in ("across", "down")]
+    block = Image.new("L", (canvas.width, max(side.height for side in sides)), 255)
+    for i, side in enumerate(sides):
+        block.paste(side, (MARGIN + i * (column + gap), 0))
+    canvas.drawing(block)
+
+
+def _clues(puzzle: Crossword, direction: str, width: int) -> Image.Image:
+    """Draw one direction's clues as a column."""
+    face, indent = font("sans", BODY, True), ICON + ICON_GAP
+    name, _end = rich_text(width - indent, [(direction.capitalize(), True)], BODY)
+    top = Image.new("L", (width, max(name.height, ICON)), 255)
+    top.paste(name, (indent, 0))
+    arrow = _icon(direction)
+    top.paste(arrow, (0, max(0, (name.height - ICON) // 2)))
+    ink = ImageOps.invert(arrow.convert("L")).getbbox() or (0, 0, ICON, ICON)
+    parts = [top]
+    for entry in sorted(puzzle.entries, key=lambda e: e.number):
+        if entry.direction != direction:
+            continue
+        text, _end = rich_text(width - indent, [(entry.clue, False)], BODY)
+        row = Image.new("L", (width, text.height), 255)
+        number = str(entry.number)  # centered under the arrow
+        left, _top, right, _bottom = face.getbbox(number)
+        x = round((ink[0] + ink[2] - left - right) / 2)
+        ImageDraw.Draw(row).text((x, 0), number, font=face, fill=0)
+        row.paste(text, (indent, 0))
+        parts.append(row)
+    column = Image.new("L", (width, sum(part.height for part in parts)), 255)
+    y = 0
+    for part in parts:
+        column.paste(part, (0, y))
+        y += part.height
+    return column
 
 
 # Pre-reader pictures: centered, and the small line is for the grown-up.

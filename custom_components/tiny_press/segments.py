@@ -17,6 +17,7 @@ from homeassistant.util.unit_conversion import SpeedConverter, TemperatureConver
 from .const import Difficulty, PrintType
 from .fetch import FetchError, async_fetch_feed, feeds_from_options, find_feed
 from .generators import (
+    crossword as crossword_gen,
     day_weather,
     jokes,
     maze as maze_gen,
@@ -442,7 +443,9 @@ async def quote(ctx: SlipContext) -> Block:
     from .services import _morning_quote  # noqa: PLC0415
 
     said = await _morning_quote(ctx.hass, ctx.coordinator)
-    return Block(partial(draw.quote, said=said))
+    return Block(
+        partial(draw.quote, said=said), credits=(said.credit,) if said.credit else ()
+    )
 
 
 async def joke(ctx: SlipContext) -> Block | None:
@@ -464,9 +467,9 @@ async def fact(ctx: SlipContext) -> Block:
             draw.passage,
             title="Fun fact",
             text=told.setup,
-            source=told.credit,
             icon="lightbulb",
-        )
+        ),
+        credits=(told.credit,) if told.credit else (),
     )
 
 
@@ -501,11 +504,18 @@ def _puzzle_id(ctx: SlipContext, kind: PrintType) -> str:
 async def maze(ctx: SlipContext) -> Block:
     """Draw a maze at the kid's level."""
     level = Difficulty(ctx.profile.maze_difficulty or Difficulty.MEDIUM)
-    puzzle = await ctx.hass.async_add_executor_job(maze_gen.generate, level, ctx.seed)
+    puzzle = await ctx.hass.async_add_executor_job(
+        partial(maze_gen.generate, level, ctx.seed, wide=True)
+    )
     print_id = _puzzle_id(ctx, PrintType.MAZE)
-    answer = {**puzzle.answer(), "seed": ctx.seed, "difficulty": level.value}
+    answer = {
+        **puzzle.answer(),
+        "seed": ctx.seed,
+        "difficulty": level.value,
+        "wide": True,
+    }
     return Block(
-        partial(draw.maze, puzzle=puzzle, print_id=print_id),
+        partial(draw.maze, puzzle=puzzle),
         ({"print_id": print_id, "type": PrintType.MAZE, "answer": answer},),
     )
 
@@ -524,7 +534,7 @@ async def word_search(ctx: SlipContext) -> Block:
     print_id = _puzzle_id(ctx, PrintType.WORD_SEARCH)
     answer = {**puzzle.answer(), "seed": ctx.seed, "grade": grade}
     return Block(
-        partial(draw.word_search, puzzle=puzzle, print_id=print_id),
+        partial(draw.word_search, puzzle=puzzle),
         ({"print_id": print_id, "type": PrintType.WORD_SEARCH, "answer": answer},),
     )
 
@@ -539,8 +549,31 @@ async def mini_sudoku(ctx: SlipContext) -> Block:
     )
     print_id = _puzzle_id(ctx, PrintType.SUDOKU)
     return Block(
-        partial(draw.mini_sudoku, puzzle=puzzle, print_id=print_id),
+        partial(draw.mini_sudoku, puzzle=puzzle),
         ({"print_id": print_id, "type": PrintType.SUDOKU, "answer": puzzle.answer()},),
+    )
+
+
+async def crossword(ctx: SlipContext) -> Block:
+    """Draw a small crossword, with its answers at the end of the slip."""
+    puzzle = await ctx.hass.async_add_executor_job(
+        crossword_gen.generate_small, ctx.profile.difficulty, ctx.seed
+    )
+    print_id = _puzzle_id(ctx, PrintType.CROSSWORD)
+    words = ", ".join(
+        f"{e.number}{e.direction[0].upper()} {e.word.capitalize()}"
+        for e in sorted(puzzle.entries, key=lambda e: (e.direction, e.number))
+    )
+    return Block(
+        partial(draw.crossword, puzzle=puzzle),
+        (
+            {
+                "print_id": print_id,
+                "type": PrintType.CROSSWORD,
+                "answer": puzzle.answer(),
+            },
+        ),
+        told=(("Crossword", words),),
     )
 
 
@@ -768,6 +801,7 @@ SEGMENTS: dict[str, Segment] = {
     "maze": maze,
     "word_search": word_search,
     "mini_sudoku": mini_sudoku,
+    "crossword": crossword,
     "coloring": coloring,
     "counting": counting,
     "move": move,

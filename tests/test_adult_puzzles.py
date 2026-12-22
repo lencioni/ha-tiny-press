@@ -194,3 +194,12 @@ async def test_adult_prints(
             {"entity_id": f"button.tiny_press_{button}"},
             blocking=True,
         )
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_small_crossword_lies_flat(seed: int) -> None:
+    cw = crossword.generate_small("medium", seed)
+    assert len(cw.entries) == 7
+    assert cw.rows <= cw.cols
+    _check_crossword(cw)
+    assert cw == crossword.generate_small("medium", seed)

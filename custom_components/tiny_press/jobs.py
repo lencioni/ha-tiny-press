@@ -305,7 +305,9 @@ def answer_job(entry: dict) -> PrintJob:
     }
     footer = layout.Footer(labels.get(kind, "Answers"), print_id, _today())
     if kind == PrintType.MAZE:
-        puzzle = maze.generate(data["difficulty"], data["seed"])
+        puzzle = maze.generate(
+            data["difficulty"], data["seed"], wide=data.get("wide", False)
+        )
 
         def build(width: int) -> Canvas:
             return layout.maze_page(width, puzzle, footer, answer=True)
