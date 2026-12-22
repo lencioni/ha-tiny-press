@@ -90,14 +90,15 @@ def _row(canvas: Canvas, images: list[Image.Image], height: int) -> None:
     canvas.drawing(block)
 
 
-def _justified(canvas: Canvas, images: list[Image.Image], height: int) -> None:
-    """Pictures side by side from margin to margin."""
+def _together(canvas: Canvas, images: list[Image.Image], gap: int) -> None:
+    """Pictures next to each other, the first one level with the text."""
+    height = max(img.height for img in images)
     block = Image.new("L", (canvas.width, height), 255)
-    gap = (canvas.inner - sum(i.width for i in images)) / max(1, len(images) - 1)
-    x = float(MARGIN)
+    x = MARGIN
     for img in images:
-        block.paste(img, (int(x), (height - img.height) // 2))
-        x += img.width + gap
+        left, _top, right, _bottom = ImageOps.invert(img).getbbox() or (0, 0, 1, 1)
+        block.paste(img.crop((left, 0, right, img.height)), (x, height - img.height))
+        x += right - left + gap
     canvas.drawing(block)
 
 
@@ -112,8 +113,9 @@ def section(canvas: Canvas) -> None:
 
 
 LIGHT = "light"  # thin strokes: a printed dot is black or blank, never gray
+SOURCE = "source"  # thin and small, for a source right after the text
 
-type Runs = list[tuple[str, bool | str]]  # pieces of text: bold or not, or LIGHT
+type Runs = list[tuple[str, bool | str]]  # text: bold or not, LIGHT, SOURCE
 
 
 @lru_cache(maxsize=8)
@@ -132,6 +134,7 @@ def rich_text(width: int, runs: Runs, px: int = 24) -> tuple[Image.Image, float]
         False: font("sans", px, False),
         True: font("sans", px, True),
         LIGHT: _light(px),
+        SOURCE: _light(round(px * SMALL / BODY)),
     }
     ascent, descent = faces[True].getmetrics()
     line_h = max(ascent + descent, round(px * (1.34 if px < 30 else 1.25)))
@@ -176,6 +179,7 @@ def paragraph(canvas: Canvas, runs: Runs, px: int = BODY) -> None:
 
 # Small pictures for headings: solid Material Design Icons, crisp in black.
 ICONS = {
+    "alert": "\U000f0026",
     "baseball": "\U000f0852",
     "basketball": "\U000f0806",
     "bee": "\U000f0fa1",
@@ -195,6 +199,7 @@ ICONS = {
     "dictionary": "\U000f061d",
     "earth": "\U000f01e7",
     "egg": "\U000f0ab0",
+    "feather": "\U000f06d3",
     "film": "\U000f0fce",
     "firework": "\U000f0e30",
     "flag": "\U000f023b",
@@ -205,6 +210,7 @@ ICONS = {
     "heart": "\U000f02d1",
     "history": "\U000f02da",
     "hockey": "\U000f087a",
+    "key": "\U000f030b",
     "leaf": "\U000f032a",
     "lightbulb": "\U000f06e8",
     "list_search": "\U000f13b8",
@@ -224,6 +230,7 @@ ICONS = {
     "quote": "\U000f0757",
     "radio": "\U000f0439",
     "rocket": "\U000f14de",
+    "rss": "\U000f046b",
     "school": "\U000f0474",
     "sign": "\U000f0781",
     "smile": "\U000f0c70",
@@ -278,6 +285,7 @@ OCCASIONS = {
     "flag": "flag",
 }
 ICON = 28  # px
+ICON_GAP = 8  # px, from an icon or a box to its text
 
 
 @lru_cache(maxsize=64)
@@ -301,7 +309,7 @@ def heading(
     light words after the title.
     """
     picture = _icon(icon) if isinstance(icon, str) else icon
-    indent = picture.width + 8 if picture else 0
+    indent = picture.width + ICON_GAP if picture else 0
     runs: Runs = [(title, True), *([(aside, LIGHT)] if aside else [])]
     text, end = rich_text(canvas.inner - indent, runs, BODY)
     line_h = round(BODY * 1.34)
@@ -316,6 +324,16 @@ def heading(
         ImageDraw.Draw(img).rectangle(
             (start, middle - 1, canvas.inner - 1, middle), fill=0
         )
+    _indented(canvas, img)
+
+
+def marked(canvas: Canvas, icon: str, runs: Runs) -> None:
+    """Add a line with an icon, its text in line with the headings'."""
+    picture, indent = _icon(icon), ICON + ICON_GAP
+    text, _end = rich_text(canvas.inner - indent, runs, BODY)
+    img = Image.new("L", (canvas.inner, max(text.height, ICON)), 255)
+    img.paste(text, (indent, 0))
+    img.paste(picture, (0, max(0, (round(BODY * 1.34) - ICON) // 2)))
     _indented(canvas, img)
 
 
@@ -356,21 +374,25 @@ def item_list(
     rows: list[tuple[str, str | Runs]],
     icon: str | None = None,
 ) -> None:
-    """Add a titled list with a hanging indent. Label ``[]`` draws a box to tick."""
+    """Add a titled list with a hanging indent.
+
+    Label ``[]`` draws a box to tick, as big as the heading's icon looks, and
+    lines its text up with the heading's.
+    """
     section(canvas)
     heading(canvas, title, icon)
-    label_face, box = font("sans", BODY, True), BODY - 4
-    label_w = int(
-        max(box if label == "[]" else label_face.getlength(label) for label, _t in rows)
-    )
+    label_face, box = font("sans", BODY, True), 20
+    label_w = int(max(label_face.getlength(label) for label, _t in rows))
     indent = label_w + 12 if label_w else 0
+    if any(label == "[]" for label, _t in rows):
+        indent = max(indent, ICON + ICON_GAP)
     for label, text in rows:
         runs = [(text, False)] if isinstance(text, str) else text
         img, _end = rich_text(canvas.inner - indent, runs, BODY)
         block = Image.new("L", (canvas.width, img.height), 255)
         pen = ImageDraw.Draw(block)
         if label == "[]":
-            pen.rectangle((MARGIN, 6, MARGIN + box, 6 + box), outline=0, width=2)
+            pen.rectangle((MARGIN, 4, MARGIN + box, 4 + box), outline=0, width=2)
         else:
             pen.text((MARGIN, 0), label, font=label_face, fill=0)
         block.paste(img, (MARGIN + indent, 0))
@@ -431,7 +453,7 @@ def weather(canvas: Canvas, report: WeatherReport, *, rain: bool = True) -> None
         parts.append(f"{round(report.temperature)}\u00b0 now")
     section(canvas)
     title = condition_label(condition)
-    heading(canvas, title, weather_icon(condition, 32), ", ".join(parts))
+    heading(canvas, title, weather_icon(condition, ICON), ", ".join(parts))
 
 
 def day_chart(canvas: Canvas, hours: list[Hour], notes: list[tuple[str, str]]) -> None:
@@ -583,35 +605,24 @@ def wear(
     canvas: Canvas,
     clothes: tuple[str, ...],
     condition: str | None,
-    high: float,
     *,
-    low: float | None = None,
     big: bool = False,
 ) -> None:
-    """Add what to wear, after the high and low (``big``: a weather picture)."""
+    """Add what to wear, as the end of the weather segment before it.
+
+    ``big`` stands alone instead: a weather picture with large clothes under it.
+    """
+    if not big:
+        canvas.space(12)
+        size = int(60 * canvas.inner / 560)  # 58 mm paper gets smaller pictures
+        _together(canvas, [pictogram(c, size) for c in clothes], size // 3)
+        return
     section(canvas)
     glyph = SKY.get(condition or "")
-    if big:
-        sky = pictogram(glyph, 140) if glyph else weather_icon(condition, 160)
-        _centered(canvas, sky)
-        canvas.space(12)
-        _row(canvas, [pictogram(c, 104) for c in clothes], 110)
-        return
-    small = canvas.inner / 560  # 58 mm paper gets smaller pictures
-    face = font("sans", int(28 * small), True)
-    lines = [f"High {round(high)}\u00b0"]
-    if low is not None:
-        lines.append(f"Low {round(low)}\u00b0")
-    step = int(38 * small)
-    temps = Image.new(
-        "L", (int(max(map(face.getlength, lines))) + 2, step * len(lines)), 255
-    )
-    for i, line in enumerate(lines):
-        ImageDraw.Draw(temps).text((0, i * step), line, font=face, fill=0)
-    size = int(72 * small)
-    sky = pictogram(glyph, size) if glyph else weather_icon(condition, size)
-    pictures = [pictogram(c, int(60 * small)) for c in clothes]
-    _justified(canvas, [sky, temps, *pictures], 78)
+    sky = pictogram(glyph, 140) if glyph else weather_icon(condition, 160)
+    _centered(canvas, sky)
+    canvas.space(12)
+    _row(canvas, [pictogram(c, 104) for c in clothes], 110)
 
 
 def event_list(canvas: Canvas, title: str, rows: list[tuple[str, str]]) -> None:
@@ -684,9 +695,23 @@ def passage(
     *,
     icon: str | None = None,
     aside: str = "",
+    source: str | None = None,
 ) -> None:
-    """Add a titled bit of text."""
-    titled(canvas, title, text, icon, aside)
+    """Add a titled bit of text.
+
+    ``source`` follows the text on the same line, ``credit`` gets its own.
+    """
+    titled(canvas, title, "" if source else text, icon, aside)
+    if source:
+        plain, together = [(text, False)], [(text, False), (f"\u00b7 {source}", SOURCE)]
+        tall = [
+            rich_text(canvas.inner, runs, BODY)[0].height for runs in (plain, together)
+        ]
+        if tall[0] == tall[1]:
+            paragraph(canvas, together)
+        else:  # no room left: the whole source goes under it
+            paragraph(canvas, plain)
+            small(canvas, source)
     if credit:
         small(canvas, credit)
 

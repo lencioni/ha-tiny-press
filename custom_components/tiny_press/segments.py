@@ -203,7 +203,10 @@ async def day_chart(ctx: SlipContext) -> Block | None:
 
 
 async def wear(ctx: SlipContext) -> Block | None:
-    """Pictures of what to wear (setting ``big``: a weather picture on top)."""
+    """Pictures of what to wear, for right after ``weather`` or ``day_chart``.
+
+    ``big``: with a large weather picture, on its own.
+    """
     report = await _weather(ctx)
     if report is None:
         return None
@@ -221,8 +224,6 @@ async def wear(ctx: SlipContext) -> Block | None:
             draw.wear,
             clothes=clothes_for(warm, cold, condition),
             condition=condition,
-            high=max(known),
-            low=min(known) if len(known) > 1 else None,
             big=bool(ctx.settings.get("big")),
         )
     )
@@ -282,8 +283,8 @@ def job_on(text: str, day: date) -> str | None:
     return found[2] if WEEKDAYS[day.weekday()] in {d[:3] for d in days} else None
 
 
-async def jobs(ctx: SlipContext) -> Block | None:
-    """Checkboxes for today's jobs.
+async def async_jobs(ctx: SlipContext) -> list[str]:
+    """List today's jobs.
 
     Settings: ``weekly`` ({0: ["..."]}, Monday is 0), ``calendar`` (a list of
     (calendar, word, text): prints the text on days the calendar has an event
@@ -319,8 +320,12 @@ async def jobs(ctx: SlipContext) -> Block | None:
             for i in ((response or {}).get(entity) or {}).get("items") or []
             if (job := job_on(str(i.get("summary") or ""), ctx.day))
         ]
-    items = [text for i in items if (text := draw.printable(i))]
-    if not items:
+    return [text for i in items if (text := draw.printable(i))]
+
+
+async def jobs(ctx: SlipContext) -> Block | None:
+    """Checkboxes for today's jobs, with the settings of ``async_jobs``."""
+    if not (items := await async_jobs(ctx)):
         return None
     title = ctx.settings.get("title", "Jobs today")
     return Block(partial(draw.checklist, title=title, items=items, icon="broom"))
@@ -459,7 +464,7 @@ async def fact(ctx: SlipContext) -> Block:
             draw.passage,
             title="Fun fact",
             text=told.setup,
-            credit=told.credit,
+            source=told.credit,
             icon="lightbulb",
         )
     )

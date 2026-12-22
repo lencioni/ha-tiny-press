@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
-from PIL import Image
+from PIL import Image, ImageOps
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -581,3 +581,35 @@ def test_every_occasion_has_a_picture() -> None:
     canvas = Canvas(576)
     slip_layout.holiday(canvas, "Halloween", "Costumes and carved pumpkins. " * 6)
     assert canvas.render()[0].height > alone
+
+
+def test_a_box_lines_its_text_up_with_the_heading() -> None:
+    canvas = Canvas(576)
+    slip_layout.checklist(canvas, "Hi", ["Hi"], icon="todo")
+    image = canvas.render()[0].convert("L")
+    text = image.crop((slip_layout.MARGIN + slip_layout.ICON, 0, 100, image.height))
+    rows = [
+        next((x for x in range(text.width) if text.getpixel((x, y)) == 0), None)
+        for y in range(text.height)
+    ]
+    first, second = rows[: len(rows) // 2 + 6], rows[len(rows) // 2 + 6 :]
+    starts = [min(x for x in part if x is not None) for part in (first, second)]
+    assert abs(starts[0] - starts[1]) <= 1
+
+
+def test_clothes_sit_together_at_the_start() -> None:
+    canvas = Canvas(576)
+    slip_layout.wear(canvas, ("\U0001f9e5", "\U0001f9e3", "\U0001f9e4"), None)
+    ink = ImageOps.invert(canvas.render()[0].convert("L"))
+    left, _top, right, _bottom = ink.getbbox()
+    assert left == MARGIN
+    assert right < canvas.width * 0.65
+
+
+def test_source_follows_the_text_on_its_line() -> None:
+    def height(**more: str) -> int:
+        canvas = Canvas(576)
+        slip_layout.passage(canvas, "Fun fact", "Honey keeps.", **more)
+        return canvas.render()[0].height
+
+    assert height(source="NOAA") == height() < height(credit="NOAA")
