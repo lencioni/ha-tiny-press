@@ -35,6 +35,7 @@ from custom_components.tiny_press.slips import (
     Block,
     SlipContext,
     SlipPlan,
+    arrange,
     async_register,
 )
 
@@ -675,3 +676,26 @@ def test_a_clock_time_stays_on_one_line() -> None:
         width, [("The concert is at 7 PM", False)], slip_layout.BODY
     )
     assert end == pytest.approx(face.getlength("at 7 PM"), abs=1)
+
+
+def test_no_riddle_sits_right_above_its_answer() -> None:
+    def block(name: str, mm: int, riddle: bool = False) -> tuple[Block, int]:
+        told = ((name, "answer"),) if riddle else ()
+        return Block(lambda canvas: None, told=told, credits=(name,)), mm * 8
+
+    def order(fixed: list, rest: list) -> list[str]:
+        return [found.credits[0] for found in arrange(fixed, rest)]
+
+    head, news = block("head", 20), block("news", 40)
+    joke, quiz = block("joke", 15, riddle=True), block("quiz", 15, riddle=True)
+    maze, note = block("maze", 60), block("note", 10)
+    # Riddles first, and otherwise the order they were picked in.
+    assert order([head, news], [joke, maze, quiz]) == [
+        "head", "news", "joke", "quiz", "maze",
+    ]  # fmt: skip
+    # Too little after them: the last fixed block moves down.
+    assert order([head, news], [note, joke]) == ["head", "joke", "news", "note"]
+    assert order([head, news], [joke]) == ["head", "joke", "news"]
+    # The heading stays on top, and nothing moves without a riddle.
+    assert order([head], [joke]) == ["head", "joke"]
+    assert order([head, news], [note, maze]) == ["head", "news", "note", "maze"]

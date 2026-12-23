@@ -41,6 +41,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 SEGMENT_TIMEOUT = 20  # seconds; a slow source never holds up the slip
+ANSWER_GAP_MM = 25  # at least this much between a riddle and its answer
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,6 +138,26 @@ async def async_setup_slips(hass: HomeAssistant) -> None:
     await async_process_integration_platforms(hass, DOMAIN, _process_platform)
 
 
+def arrange(
+    fixed: list[tuple[Block, int]], rest: list[tuple[Block, int]]
+) -> list[Block]:
+    """Order the slip so no riddle ends up right above its answer.
+
+    Blocks come with their height in dots. The answers are at the very end, so
+    the riddles go first among ``rest``. When too little comes after them, the
+    last fixed block without a riddle moves down in between.
+    """
+    riddles = [found for found in rest if found[0].told]
+    others = [found for found in rest if not found[0].told]
+    fixed = list(fixed)
+    if riddles and sum(size for _, size in others) < ANSWER_GAP_MM * DOTS_PER_MM:
+        for i in range(len(fixed) - 1, 0, -1):  # the first one is the heading
+            if not fixed[i][0].told:
+                others.insert(0, fixed.pop(i))
+                break
+    return [block for block, _ in (*fixed, *riddles, *others)]
+
+
 async def _prepare(
     hass: HomeAssistant,
     ctx: SlipContext,
@@ -207,16 +228,17 @@ async def async_person_slip_job(
         )
         return await _prepare(hass, ctx, registry.segments.get(key), width)
 
-    blocks: list[Block] = []
+    fixed: list[tuple[Block, int]] = []
+    rest: list[tuple[Block, int]] = []
     room = (plan.max_mm - FEED_MM) * DOTS_PER_MM
-    closing: list[Block] = []
+    closing: list[tuple[Block, int]] = []
     always = await asyncio.gather(*(prepare(key) for key in (*plan.fixed, *plan.last)))
     for i, found in enumerate(always):
         if found:
-            (blocks if i < len(plan.fixed) else closing).append(found[0])
+            (fixed if i < len(plan.fixed) else closing).append(found)
             room -= found[1]
     chosen: list[str] = []
-    too_big: tuple[str, Block] | None = None
+    too_big: tuple[str, tuple[Block, int]] | None = None
     for key in (*now.picked, *now.backups):
         if len(chosen) == len(now.picked):
             break
@@ -224,15 +246,15 @@ async def async_person_slip_job(
         if found is None:
             continue
         if found[1] > room:
-            too_big = too_big or (key, found[0])
+            too_big = too_big or (key, found)
             continue
-        blocks.append(found[0])
+        rest.append(found)
         room -= found[1]
         chosen.append(key)
     if not chosen and too_big:  # even a full day gets some fun
         chosen.append(too_big[0])
-        blocks.append(too_big[1])
-    blocks += closing
+        rest.append(too_big[1])
+    blocks = arrange(fixed, rest + closing)
 
     def build(paper: int) -> Canvas:
         canvas = Canvas(paper)
