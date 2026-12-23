@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import replace
 from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -33,6 +34,7 @@ from custom_components.tiny_press.render import slip_layout
 from custom_components.tiny_press.render.canvas import MARGIN, Canvas, font
 from custom_components.tiny_press.slips import (
     Block,
+    Footer,
     SlipContext,
     SlipPlan,
     arrange,
@@ -699,3 +701,45 @@ def test_no_riddle_sits_right_above_its_answer() -> None:
     # The heading stays on top, and nothing moves without a riddle.
     assert order([head], [joke]) == ["head", "joke"]
     assert order([head, news], [note, maze]) == ["head", "news", "note", "maze"]
+    # A footer that keeps them apart is enough.
+    assert [b.credits[0] for b in arrange([head, news], [joke], 25 * 8)] == [
+        "head", "news", "joke",
+    ]  # fmt: skip
+
+
+async def test_a_slip_can_draw_its_own_end(
+    hass: HomeAssistant, config_entry: MockConfigEntry, printer: FakePrinter
+) -> None:
+    ends: list[tuple] = []
+
+    async def riddle(ctx: SlipContext) -> Block:
+        return Block(
+            lambda canvas: canvas.space(80), told=(("Q", "A"),), credits=("X", "X")
+        )
+
+    async def footer(ctx: SlipContext) -> Footer:
+        def paint(canvas: Canvas, told: tuple, sources: tuple) -> None:
+            ends.append((told, sources))
+            canvas.space(800)
+
+        return paint
+
+    async def broken(ctx: SlipContext) -> None:
+        raise RuntimeError("no idea")
+
+    async def tall(ctx: SlipContext) -> Block:
+        return Block(lambda canvas: canvas.space(400))
+
+    plan = SlipPlan(
+        fixed=("riddle",), rotating=(Rotating("tall", 1),), slots=1, max_mm=130
+    )
+    plans = {
+        "Rosie": replace(plan, footer=footer),
+        "Max": replace(plan, footer=broken),
+    }
+    await _setup(hass, config_entry, plans)
+    async_register(hass, {"riddle": riddle, "tall": tall})
+    own = await _call(hass, "preview", type="person_slip", profile="rosie")
+    usual = await _call(hass, "preview", type="person_slip", profile="max")
+    assert ends[-1] == ((("Q", "A"),), ("X",))  # each source once
+    assert own["length_mm"] > usual["length_mm"]

@@ -498,8 +498,12 @@ def day_chart(canvas: Canvas, hours: list[Hour], notes: list[tuple[str, str]]) -
     side = int(26 * scale)  # room for half a label at both ends
     first, last = hours[0].hour, hours[-1].hour
     differs = feels_different(hours)
-    # Labels go on the side the dashed line isn't.
+    # Labels go on the side the other line isn't.
     under = differs and sum(h.feels - h.temp for h in hours) > 0
+    # Where it feels like it is, one number is enough. The most extreme of the
+    # others says which line it is.
+    apart = [h for h in hours if h.hour % 3 == 0 and round(h.feels) != round(h.temp)]
+    worst = (max if under else min)(apart, key=lambda h: h.feels, default=None)
     top = line_h + 4
     img = Image.new("L", (canvas.inner, top + curve_h + 8 * line_h), 255)
     pen = ImageDraw.Draw(img)
@@ -521,21 +525,29 @@ def day_chart(canvas: Canvas, hours: list[Hour], notes: list[tuple[str, str]]) -
         spot = (at, line + (-7 if above else 7))
         pen.text(spot, text, font=face, fill=0, anchor="mb" if above else "mt")
 
+    def dot(at: float, line: float) -> None:
+        pen.ellipse([at - 3, line - 3, at + 3, line + 3], fill=0)
+
     pen.line([(x(h.hour), y(h.temp)) for h in hours], fill=0, width=2, joint="curve")
     for h in hours:
         if h.hour % 3 == 0:
             at, line = x(h.hour), y(h.temp)
-            pen.ellipse([at - 3, line - 3, at + 3, line + 3], fill=0)
-            write(at, line, f"{round(h.temp)}\u00b0", plain, not under)
+            dot(at, line)
+            below = h.feels > h.temp if differs and h in apart else under
+            write(at, line, f"{round(h.temp)}\u00b0", plain, not below)
+            if differs:
+                dot(at, y(h.feels))
+            if differs and h in apart:
+                text = f"{round(h.feels)}\u00b0"
+                if h is worst:
+                    text = f"feels like {text}"
+                write(at, y(h.feels), text, light, below)
     if differs:
         for a, b in itertools.pairwise(hours):
             half = (a.feels + b.feels) / 2
             pen.line(
                 [(x(a.hour), y(a.feels)), (x(a.hour + 0.5), y(half))], fill=0, width=2
             )
-        worst = (max if under else min)(hours, key=lambda h: h.feels)
-        text = f"feels like {round(worst.feels)}\u00b0"
-        write(x(worst.hour), y(worst.feels), text, light, under)
 
     base = _rain(img, hours, light, [x(h.hour) for h in hours], int(44 * scale))
     for h in hours:
