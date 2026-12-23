@@ -41,6 +41,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 SEGMENT_TIMEOUT = 20  # seconds; a slow source never holds up the slip
+LINE = 24  # dots
 ANSWER_GAP_MM = 25  # at least this much between a riddle and its answer
 
 
@@ -59,6 +60,13 @@ class SlipPlan:
     last: tuple[str, ...] = ()
     # Per-segment settings, by segment key.
     settings: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    # Draws the end of the slip its own way, answers and sources included.
+    # Returns None for the usual end.
+    footer: Callable[[SlipContext], Awaitable[Footer | None]] | None = None
+
+
+# Gets the canvas, the answers (``Block.told``) and the sources.
+type Footer = Callable[[Canvas, tuple[tuple[str, str], ...], tuple[str, ...]], None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,18 +147,20 @@ async def async_setup_slips(hass: HomeAssistant) -> None:
 
 
 def arrange(
-    fixed: list[tuple[Block, int]], rest: list[tuple[Block, int]]
+    fixed: list[tuple[Block, int]], rest: list[tuple[Block, int]], between: int = 0
 ) -> list[Block]:
     """Order the slip so no riddle ends up right above its answer.
 
     Blocks come with their height in dots. The answers are at the very end, so
     the riddles go first among ``rest``. When too little comes after them, the
-    last fixed block without a riddle moves down in between.
+    last fixed block without a riddle moves down in between. ``between`` is the
+    room a footer already leaves above the answers.
     """
     riddles = [found for found in rest if found[0].told]
     others = [found for found in rest if not found[0].told]
     fixed = list(fixed)
-    if riddles and sum(size for _, size in others) < ANSWER_GAP_MM * DOTS_PER_MM:
+    apart = between + sum(size for _, size in others)
+    if riddles and apart < ANSWER_GAP_MM * DOTS_PER_MM:
         for i in range(len(fixed) - 1, 0, -1):  # the first one is the heading
             if not fixed[i][0].told:
                 others.insert(0, fixed.pop(i))
@@ -189,6 +199,46 @@ async def _prepare(
         return None
 
 
+def _usual_end(
+    canvas: Canvas, told: tuple[tuple[str, str], ...], sources: tuple[str, ...]
+) -> None:
+    """End with the answers, upside down, and where things came from."""
+    if told:
+        draw_told(canvas, told)
+    if sources:
+        draw_credits(canvas, sources)
+
+
+async def _footer(
+    hass: HomeAssistant, ctx: SlipContext, plan: SlipPlan, width: int
+) -> tuple[Footer, int, int]:
+    """Return how the slip ends, the room that takes and the gap it leaves.
+
+    Both are without any answers or sources in it. A footer may move up behind
+    the end of the slip, so the gap is what it adds under a line of text.
+    """
+
+    def measure(footer: Footer) -> tuple[int, int]:
+        footer(Canvas(width), (("Test", "7"),), ("Test",))
+        empty, line = Canvas(width), Canvas(width)
+        line.text("Test")
+        before = line.height
+        footer(empty, (), ())
+        footer(line, (), ())
+        # Its last line can be an answer.
+        return empty.height, max(0, line.height - before - LINE)
+
+    if plan.footer is not None:
+        try:
+            async with asyncio.timeout(SEGMENT_TIMEOUT):
+                if found := await plan.footer(ctx):
+                    sizes = await hass.async_add_executor_job(measure, found)
+                    return found, *sizes
+        except Exception:  # an error never prints
+            _LOGGER.exception("The slip footer failed")
+    return _usual_end, 0, 0
+
+
 async def async_person_slip_job(
     hass: HomeAssistant, coordinator: TinyPressCoordinator, wanted: str | None
 ) -> PrintJob:
@@ -215,8 +265,8 @@ async def async_person_slip_job(
 
     now, yesterday = await hass.async_add_executor_job(draws)
 
-    async def prepare(key: str) -> tuple[Block, int] | None:
-        ctx = SlipContext(
+    def context(key: str) -> SlipContext:
+        return SlipContext(
             hass,
             coordinator,
             profile,
@@ -226,11 +276,14 @@ async def async_person_slip_job(
             now.turns.get(key, 0),
             yesterday,
         )
-        return await _prepare(hass, ctx, registry.segments.get(key), width)
+
+    async def prepare(key: str) -> tuple[Block, int] | None:
+        return await _prepare(hass, context(key), registry.segments.get(key), width)
 
     fixed: list[tuple[Block, int]] = []
     rest: list[tuple[Block, int]] = []
-    room = (plan.max_mm - FEED_MM) * DOTS_PER_MM
+    footer, footer_room, between = await _footer(hass, context("footer"), plan, width)
+    room = (plan.max_mm - FEED_MM) * DOTS_PER_MM - footer_room
     closing: list[tuple[Block, int]] = []
     always = await asyncio.gather(*(prepare(key) for key in (*plan.fixed, *plan.last)))
     for i, found in enumerate(always):
@@ -254,16 +307,17 @@ async def async_person_slip_job(
     if not chosen and too_big:  # even a full day gets some fun
         chosen.append(too_big[0])
         rest.append(too_big[1])
-    blocks = arrange(fixed, rest + closing)
+    blocks = arrange(fixed, rest + closing, between)
 
     def build(paper: int) -> Canvas:
         canvas = Canvas(paper)
         for block in blocks:
             block.draw(canvas)
-        if told := tuple(t for block in blocks for t in block.told):
-            draw_told(canvas, told)
-        if credits_ := tuple(c for block in blocks for c in block.credits):
-            draw_credits(canvas, credits_)
+        footer(
+            canvas,
+            tuple(t for block in blocks for t in block.told),
+            tuple(dict.fromkeys(c for block in blocks for c in block.credits)),
+        )
         return canvas
 
     return PrintJob(
