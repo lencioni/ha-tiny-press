@@ -23,14 +23,14 @@ from custom_components.tiny_press.generators.day_weather import (
     feels_like,
     notes,
 )
-from custom_components.tiny_press.generators.morning import build_events
+from custom_components.tiny_press.generators.morning import Quote, build_events
 from custom_components.tiny_press.generators.rotation import (
     EPOCH,
     Rotating,
     draw,
     pool_index,
 )
-from custom_components.tiny_press.render import slip_layout
+from custom_components.tiny_press.render import greeting_art, slip_layout
 from custom_components.tiny_press.render.canvas import MARGIN, Canvas, font
 from custom_components.tiny_press.slips import (
     Block,
@@ -380,8 +380,74 @@ def test_every_greeting_can_be_printed() -> None:
     for greeting in greetings:
         for letter in set(greeting["text"] + greeting["note"]) - {" "}:
             assert bytes(face.getmask(letter)) != missing, (greeting, letter)
-        note, _end = slip_layout.rich_text(560, [(greeting["note"], False)], 18)
-        assert note.height < 36, greeting  # one line
+        # one line, next to its picture
+        assert font("sans", 18, False).getlength(greeting["note"]) <= 450, greeting
+
+
+def test_every_greeting_has_a_picture_and_checked_facts() -> None:
+    greetings = load_json("greetings.json")
+    assert sorted(g["art"] for g in greetings) == sorted(greeting_art.ART)
+    for greeting in greetings:
+        assert greeting["facts"]
+        for fact in greeting["facts"]:
+            assert fact["source"].startswith("https://")
+            assert slip_layout._light(18).getlength(fact["text"]) <= 433, fact
+
+
+@pytest.mark.parametrize("name", sorted(greeting_art.ART))
+def test_greeting_pictures_keep_their_proportions(name: str) -> None:
+    for height in (110, 140, 156, 190):
+        drawn = greeting_art.picture(name, height)
+        assert drawn.height == height
+        assert drawn.width <= greeting_art.WIDEST
+        assert drawn.getextrema() == (0, 255)
+    # Shapes only grow evenly: a pattern keeps its width, a picture gets wider.
+    wide = greeting_art.picture(name, 156).width
+    assert wide in (greeting_art.WIDE, round(greeting_art.WIDE * 156 / 140))
+
+
+def _greeted(style: str = "greeting") -> Canvas:
+    greeting = load_json("greetings.json")[0]
+    canvas = Canvas(576)
+    day = date(2026, 12, 23)
+    slip_layout.header(canvas, "Ann", day, greeting, style=style, fact="A fact.")
+    return canvas
+
+
+def _right_edge(canvas: Canvas) -> list[bool]:
+    """Tell for each row whether there's ink where only the picture goes."""
+    image = canvas.render()[0].convert("L").crop((475, 0, 568, canvas.height))
+    return [
+        image.crop((0, y, 93, y + 1)).getextrema()[0] == 0 for y in range(image.height)
+    ]
+
+
+@pytest.mark.parametrize("style", ["greeting", "name"])
+def test_greeting_picture_reaches_the_next_heading(style: str) -> None:
+    canvas = _greeted(style)
+    alone = canvas.height
+    slip_layout.section(canvas)
+    slip_layout.heading(canvas, "Weather")
+    line = canvas.height - round(22 * 1.34) // 2 - 1
+    rows = _right_edge(canvas)
+    assert any(rows[alone:line])
+    assert not any(rows[line + 2 :])
+    assert canvas.beside is None
+
+
+def test_greeting_picture_stays_out_of_other_things() -> None:
+    long = _greeted()
+    alone = long.height
+    slip_layout.section(long)
+    slip_layout.heading(long, "A heading with a lot of words up to the edge", None)
+    assert long.height == alone + 24 + long.blocks[-1].height
+    assert not any(_right_edge(long)[alone : alone + 24])
+
+    other = _greeted()
+    slip_layout.section(other)
+    slip_layout.paragraph(other, [("Something else", False)], 22)
+    slip_layout.heading(other, "Weather")
+    assert not any(_right_edge(other)[alone : other.height - 29])
 
 
 def test_text_after_a_title_stays_on_the_paper() -> None:
@@ -588,6 +654,35 @@ def test_every_occasion_has_a_picture() -> None:
     assert canvas.render()[0].height > alone
 
 
+def test_heading_aside_in_a_font_of_its_own() -> None:
+    """A borrowed font stands on the heading's line, a normal space apart."""
+    face = slip_layout.font("mono", 26)
+    ends = [
+        slip_layout.rich_text(560, [("Word", True), ("ab", face), *more], 22)[1]
+        for more in ([], [("cd", False)])
+    ]
+    plain = slip_layout.font("sans", 22)
+    assert ends[1] - ends[0] == plain.getlength(" ") + plain.getlength("cd")
+    canvas = Canvas(576)
+    slip_layout.heading(canvas, "Word", "chat", [("ab", face), ("cd", False)])
+    assert canvas.height < 50  # one line
+
+
+def test_quote_names_its_author_in_the_heading() -> None:
+    """Only the book of a long one gets a line of its own."""
+
+    def height(author: str) -> int:
+        canvas = Canvas(576)
+        slip_layout.quote(canvas, Quote("Hello.", author))
+        return canvas.height
+
+    short = height("")
+    assert height("John Muir") == height("John Muir, Travels") == short
+    small = slip_layout.rich_text(560, [("a", False)], slip_layout.SMALL)[0].height
+    book = "The Story of My Boyhood and Youth (1913)"
+    assert height(f"John Muir, {book}") == short + small
+
+
 def test_a_box_lines_its_text_up_with_the_heading() -> None:
     canvas = Canvas(576)
     slip_layout.checklist(canvas, "Hi", ["Hi"], icon="todo")
@@ -743,3 +838,10 @@ async def test_a_slip_can_draw_its_own_end(
     usual = await _call(hass, "preview", type="person_slip", profile="max")
     assert ends[-1] == ((("Q", "A"),), ("X",))  # each source once
     assert own["length_mm"] > usual["length_mm"]
+
+
+def test_a_recognized_day_says_its_name_once() -> None:
+    once, twice = Canvas(576), Canvas(576)
+    slip_layout.holiday(once, "Pi Day", "3.14, a number.")
+    slip_layout.holiday(twice, "Pi Day", "Pi Day: 3.14, a number.")
+    assert once.render()[0].tobytes() == twice.render()[0].tobytes()

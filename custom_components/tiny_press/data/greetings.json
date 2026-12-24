@@ -1,222 +1,727 @@
 [
  {
   "text": "Bonjour",
-  "note": "\"Good day\" in French: bohn-ZHOOR"
+  "note": "“Good day” in French: bohn-ZHOOR",
+  "art": "french",
+  "facts": [
+   {
+    "text": "A fleur-de-lis may really be an iris.",
+    "source": "https://en.wikipedia.org/wiki/Fleur-de-lis"
+   },
+   {
+    "text": "Fleur-de-lis means “lily flower” in French.",
+    "source": "https://www.familysearch.org/en/blog/fleur-de-lis-symbolism-and-meaning"
+   }
+  ]
  },
  {
   "text": "Buenos días",
-  "note": "\"Good morning\" in Spanish: BWEH-nohs DEE-ahs"
+  "note": "“Good morning” in Spanish: BWEH-nohs DEE-ahs",
+  "art": "spanish",
+  "facts": [
+   {
+    "text": "In Spain, this shape is called “little bird.”",
+    "source": "https://www.aramcoworld.com/articles/2022/art-of-islamic-patterns-alicatado"
+   },
+   {
+    "text": "The artist Escher sketched Alhambra tiles.",
+    "source": "https://www.escherinhetpaleis.nl/escher-today/wall-mosaic-in-the-alhambra/?lang=en"
+   }
+  ]
  },
  {
   "text": "Guten Morgen",
-  "note": "\"Good morning\" in German: GOO-ten MOR-gen"
+  "note": "“Good morning” in German: GOO-ten MOR-gen",
+  "art": "german",
+  "facts": [
+   {
+    "text": "Bavaria’s flag needs at least 21 diamonds.",
+    "source": "https://www.bayern.landtag.de/en/services/coat-of-arms/state-flag/"
+   }
+  ]
  },
  {
   "text": "Buongiorno",
-  "note": "\"Good day\" in Italian: bwohn-JOR-noh"
+  "note": "“Good day” in Italian: bwohn-JOR-noh",
+  "art": "italian",
+  "facts": [
+   {
+    "text": "Bargello stitch is named for a Florence palace.",
+    "source": "https://en.wikipedia.org/wiki/Bargello_(needlework)"
+   },
+   {
+    "text": "Bargello zigzags are also called flame stitch.",
+    "source": "https://en.wikipedia.org/wiki/Bargello_(needlework)"
+   }
+  ]
  },
  {
   "text": "Bom dia",
-  "note": "\"Good morning\" in Portuguese: bohn DEE-ah"
+  "note": "“Good morning” in Portuguese: bohn DEE-ah",
+  "art": "portuguese",
+  "facts": [
+   {
+    "text": "Rio’s famous beach walk copied these waves.",
+    "source": "https://www.archdaily.com/1000231/the-history-of-the-copacabana-sidewalk-from-its-origin-in-portugal-to-burle-marxs-intervention"
+   },
+   {
+    "text": "This wavy sidewalk is named “Wide Sea.”",
+    "source": "https://lisbonlux.com/magazine/art-at-your-feet-lisbons-10-most-beautiful-pavements/"
+   }
+  ]
  },
  {
   "text": "God morgon",
-  "note": "\"Good morning\" in Swedish: goo MOR-on"
+  "note": "“Good morning” in Swedish: goo MOR-on",
+  "art": "swedish",
+  "facts": [
+   {
+    "text": "Woodsmen carved Dala horses for their kids.",
+    "source": "https://www.mynewsdesk.com/visit-dalarna-ab/news/the-world-famous-dala-horse-from-dalarna-420886"
+   },
+   {
+    "text": "A giant Dala horse went to the 1939 World’s Fair.",
+    "source": "https://www.mentalfloss.com/posts/dala-horse-history"
+   }
+  ]
  },
  {
   "text": "God morgen",
-  "note": "\"Good morning\" in Norwegian: goo MOR-en"
+  "note": "“Good morning” in Norwegian: goo MOR-en",
+  "art": "norwegian",
+  "facts": [
+   {
+    "text": "Wedding guests once got mittens like these.",
+    "source": "https://www.visitnorway.com/typically-norwegian/knitting/selbuvotter/"
+   },
+   {
+    "text": "A teen named Marit made these mittens famous.",
+    "source": "https://en.wikipedia.org/wiki/Marit_Emstad"
+   }
+  ]
  },
  {
   "text": "Godmorgen",
-  "note": "\"Good morning\" in Danish: goh-MORN"
+  "note": "“Good morning” in Danish: goh-MORN",
+  "art": "danish",
+  "facts": [
+   {
+    "text": "Hans Christian Andersen wove a paper heart.",
+    "source": "https://en.wikipedia.org/wiki/Pleated_Christmas_hearts"
+   }
+  ]
  },
  {
   "text": "Góðan daginn",
-  "note": "\"Good day\" in Icelandic: GOH-than DYE-in"
+  "note": "“Good day” in Icelandic: GOH-than DYE-in",
+  "art": "icelandic",
+  "facts": [
+   {
+    "text": "This sweater yoke is knitted in a circle.",
+    "source": "https://en.wikipedia.org/wiki/Lopapeysa"
+   }
+  ]
  },
  {
   "text": "Goedemorgen",
-  "note": "\"Good morning\" in Dutch: KHOO-duh-mor-khun"
+  "note": "“Good morning” in Dutch: KHOO-duh-mor-khun",
+  "art": "dutch",
+  "facts": [
+   {
+    "text": "Windmill sails could send messages to people.",
+    "source": "https://www.dutchnews.nl/2018/05/10-things-you-should-know-about-dutch-windmills"
+   },
+   {
+    "text": "Parked sails could mean “We had a wedding!”",
+    "source": "https://www.dutchnews.nl/2018/05/10-things-you-should-know-about-dutch-windmills"
+   }
+  ]
  },
  {
   "text": "Hyvää huomenta",
-  "note": "\"Good morning\" in Finnish: HUH-vaa HWOH-men-tah"
+  "note": "“Good morning” in Finnish: HUH-vaa HWOH-men-tah",
+  "art": "finnish",
+  "facts": [
+   {
+    "text": "Himmelis were hung up to bring good crops.",
+    "source": "https://finland.fi/?p=2521"
+   },
+   {
+    "text": "Himmeli comes from a word for “sky.”",
+    "source": "https://finland.fi/?p=2521"
+   }
+  ]
  },
  {
   "text": "Dzień dobry",
-  "note": "\"Good morning\" in Polish: jen DOH-brih"
+  "note": "“Good morning” in Polish: jen DOH-brih",
+  "art": "polish",
+  "facts": [
+   {
+    "text": "Potters stamp these dots with cut sponges.",
+    "source": "https://mymodernmet.com/polish-boleslawiec-pottery/"
+   }
+  ]
  },
  {
   "text": "Dobré ráno",
-  "note": "\"Good morning\" in Czech: DOH-breh RAH-noh"
+  "note": "“Good morning” in Czech: DOH-breh RAH-noh",
+  "art": "czech",
+  "facts": [
+   {
+    "text": "Paste keeps the flowers on this cloth white.",
+    "source": "https://ich.unesco.org/en/RL/01365"
+   }
+  ]
  },
  {
   "text": "Dobro jutro",
-  "note": "\"Good morning\" in Croatian: DOH-broh YOO-troh"
+  "note": "“Good morning” in Croatian: DOH-broh YOO-troh",
+  "art": "croatian",
+  "facts": [
+   {
+    "text": "Legend says a king won his freedom at chess.",
+    "source": "https://en.wikipedia.org/wiki/Croatian_checkerboard"
+   }
+  ]
  },
  {
   "text": "Jó reggelt",
-  "note": "\"Good morning\" in Hungarian: yoh REG-gelt"
+  "note": "“Good morning” in Hungarian: yoh REG-gelt",
+  "art": "hungarian",
+  "facts": [
+   {
+    "text": "Kalocsa embroidery began as all white.",
+    "source": "https://dailynewshungary.com/art-sewn-flowers-kalocsa-embroidery"
+   }
+  ]
  },
  {
   "text": "Bună dimineața",
-  "note": "\"Good morning\" in Romanian: BOO-nuh dee-mee-NYAH-tsah"
+  "note": "In Romanian: BOO-nuh dee-mee-NYAH-tsah",
+  "art": "romanian",
+  "facts": [
+   {
+    "text": "Matisse painted a woman in a blouse like this.",
+    "source": "https://en.wikipedia.org/wiki/La_Blouse_Roumaine"
+   }
+  ]
  },
  {
   "text": "Günaydın",
-  "note": "\"Good morning\" in Turkish: goo-nigh-DUHN"
+  "note": "“Good morning” in Turkish: goo-nigh-DUHN",
+  "art": "turkish",
+  "facts": [
+   {
+    "text": "Holland’s tulips came from Ottoman lands.",
+    "source": "https://blogs.loc.gov/international-collections/2017/05/thinking-of-may-flowers-focus-on-the-ottoman-turkish-collections/"
+   },
+   {
+    "text": "One Istanbul mosque is full of tulip tiles.",
+    "source": "https://en.wikipedia.org/wiki/R%C3%BCstem_Pasha_Mosque"
+   }
+  ]
  },
  {
   "text": "Kaliméra",
-  "note": "\"Good morning\" in Greek: kah-lee-MEH-rah"
+  "note": "“Good morning” in Greek: kah-lee-MEH-rah",
+  "art": "greek",
+  "facts": [
+   {
+    "text": "It is a meander, named for a winding river.",
+    "source": "https://en.wikipedia.org/wiki/Meander_(art)"
+   }
+  ]
  },
  {
   "text": "Dobroye utro",
-  "note": "\"Good morning\" in Russian: DOH-bruh-yuh OO-truh"
+  "note": "“Good morning” in Russian: DOH-bruh-yuh OO-truh",
+  "art": "russian",
+  "facts": [
+   {
+    "text": "The first nesting doll set had eight dolls.",
+    "source": "https://www.guinnessworldrecords.com/world-records/675965-first-matryoshka-nesting-doll"
+   },
+   {
+    "text": "The first nesting doll held a rooster.",
+    "source": "https://en.wikipedia.org/wiki/Matryoshka_doll"
+   }
+  ]
  },
  {
   "text": "Dobroho ranku",
-  "note": "\"Good morning\" in Ukrainian: DOH-broh-hoh RAHN-koo"
+  "note": "“Good morning” in Ukrainian: DOH-broh-hoh RAHN-koo",
+  "art": "ukrainian",
+  "facts": [
+   {
+    "text": "Embroidery can change from village to village.",
+    "source": "https://kyivindependent.com/vyshyvanka-ukrainian-tradition-preserved-through-centuries"
+   },
+   {
+    "text": "Embroidered shirts have their own day in May.",
+    "source": "https://kyivindependent.com/vyshyvanka-ukrainian-tradition-preserved-through-centuries"
+   }
+  ]
  },
  {
   "text": "Ohayou",
-  "note": "\"Good morning\" in Japanese: oh-hah-YOH"
+  "note": "“Good morning” in Japanese: oh-hah-YOH",
+  "art": "japanese",
+  "facts": [
+   {
+    "text": "The endless waves are a wish for peace.",
+    "source": "https://www.nippon.com/en/japan-data/h00478/traditional-japanese-patterns.html"
+   },
+   {
+    "text": "Seigaiha means “blue sea and waves.”",
+    "source": "https://www.jas-hou.org/wagara-wednesday/2020/4/14/wagara-wednesday-week-5-ynhse-m2r97"
+   }
+  ]
  },
  {
   "text": "Zaoshang hao",
-  "note": "\"Good morning\" in Mandarin: zow-shahng how"
+  "note": "“Good morning” in Mandarin: zow-shahng how",
+  "art": "mandarin",
+  "facts": [
+   {
+    "text": "Before glass, lattices held paper windows.",
+    "source": "https://www.taiwantoday.tw/AMP/Culture/Taiwan-Review/25355/"
+   }
+  ]
  },
  {
   "text": "Jou san",
-  "note": "\"Good morning\" in Cantonese: joh sahn"
+  "note": "“Good morning” in Cantonese: joh sahn",
+  "art": "cantonese",
+  "facts": [
+   {
+    "text": "Stiff ribs help this sail fold itself up.",
+    "source": "https://christinedemerchant.com/sail_junk_sail.html"
+   },
+   {
+    "text": "A rip in this sail stops at the next rib.",
+    "source": "https://en.wikipedia.org/wiki/Junk_(ship)"
+   }
+  ]
  },
  {
   "text": "Joeun achim",
-  "note": "\"Good morning\" in Korean: joh-un AH-chim"
+  "note": "“Good morning” in Korean: joh-un AH-chim",
+  "art": "korean",
+  "facts": [
+   {
+    "text": "Bojagi: a wrapping cloth sewn from scraps.",
+    "source": "https://www.vam.ac.uk/articles/jogakbo-traditional-korean-patchwork"
+   }
+  ]
  },
  {
   "text": "Selamat pagi",
-  "note": "\"Good morning\" in Indonesian: suh-LAH-maht PAH-gee"
+  "note": "“Good morning” in Indonesian: suh-LAH-maht PAH-gee",
+  "art": "indonesian",
+  "facts": [
+   {
+    "text": "Once, only the royal court wore this batik.",
+    "source": "https://www.indonesia.travel/gb/en/destination/java/yogyakarta/batik-kawung"
+   },
+   {
+    "text": "The ovals may be slices of sugar palm fruit.",
+    "source": "https://www.indonesia.travel/gb/en/destination/java/yogyakarta/batik-kawung"
+   }
+  ]
  },
  {
   "text": "Magandang umaga",
-  "note": "\"Good morning\" in Tagalog: mah-gahn-DAHNG oo-MAH-gah"
+  "note": "In Tagalog: mah-gahn-DAHNG oo-MAH-gah",
+  "art": "tagalog",
+  "facts": [
+   {
+    "text": "Some star lanterns are 20 feet tall!",
+    "source": "https://verafiles.org/articles/the-visual-delight-of-the-filipino-parol"
+   },
+   {
+    "text": "The first star parol was made around 1908.",
+    "source": "https://en.wikipedia.org/wiki/Parol"
+   }
+  ]
  },
  {
   "text": "Arun sawat",
-  "note": "\"Good morning\" in Thai: ah-ROON sah-WAHT"
+  "note": "“Good morning” in Thai: ah-ROON sah-WAHT",
+  "art": "thai",
+  "facts": [
+   {
+    "text": "It is called prajam yam, a four-petal flower.",
+    "source": "https://soad.kmutt.ac.th/wp-content/uploads/2023/12/2023INTC02.pdf"
+   }
+  ]
  },
  {
   "text": "Suprabhat",
-  "note": "\"Good morning\" in Hindi: soo-pruh-BHAHT"
+  "note": "“Good morning” in Hindi: soo-pruh-BHAHT",
+  "art": "hindi",
+  "facts": [
+   {
+    "text": "A carved wooden block stamps this pattern.",
+    "source": "https://collections.penn.museum/collections/object/197885"
+   },
+   {
+    "text": "In India this shape is called buta, or flower.",
+    "source": "https://api.vam.ac.uk/v2/object/O478548"
+   }
+  ]
  },
  {
   "text": "Sabah al-khayr",
-  "note": "\"Good morning\" in Arabic: sah-BAH al-KHAIR"
+  "note": "“Good morning” in Arabic: sah-BAH al-KHAIR",
+  "art": "arabic",
+  "facts": [
+   {
+    "text": "Two squares, one turned, make this star.",
+    "source": "https://www.alhambra-patronato.es/ria/bitstream/handle/10514/164/Islamic_Art_and_Geometric_Design.pdf?sequence=2"
+   },
+   {
+    "text": "A compass and a straight edge can draw this.",
+    "source": "https://www.metmuseum.org/learn/educators/lesson-plans/geometric-design-in-islamic-art"
+   }
+  ]
  },
  {
   "text": "Boker tov",
-  "note": "\"Good morning\" in Hebrew: BOH-ker TOHV"
+  "note": "“Good morning” in Hebrew: BOH-ker TOHV",
+  "art": "hebrew",
+  "facts": [
+   {
+    "text": "A pomegranate’s crown was part of its flower.",
+    "source": "https://crec.ifas.ufl.edu/extension/pomegranates/pomegranate-botany/"
+   },
+   {
+    "text": "Surprise: a pomegranate is really a berry.",
+    "source": "https://en.wikipedia.org/wiki/Pomegranate"
+   }
+  ]
  },
  {
   "text": "Habari za asubuhi",
-  "note": "\"Good morning\" in Swahili: hah-BAH-ree zah ah-soo-BOO-hee"
+  "note": "In Swahili: hah-BAH-ree zah ah-soo-BOO-hee",
+  "art": "swahili",
+  "facts": [
+   {
+    "text": "This kanga says karibu, or “welcome.”",
+    "source": "https://en.wiktionary.org/wiki/karibu"
+   },
+   {
+    "text": "Kanga is said to be named for a spotted bird.",
+    "source": "https://artsandculture.google.com/story/UQXRRgiEQNcJLA"
+   }
+  ]
  },
  {
   "text": "Subax wanaagsan",
-  "note": "\"Good morning\" in Somali: SOO-bahh wah-NAHG-sahn"
+  "note": "“Good morning” in Somali: SOO-bahh wah-NAHG-sahn",
+  "art": "somali",
+  "facts": [
+   {
+    "text": "A fast weaver can make a cloth like this in a day.",
+    "source": "https://archive.aramcoworld.com/issue/198905/the.weaver.s.song.htm"
+   }
+  ]
  },
  {
   "text": "Goeiemôre",
-  "note": "\"Good morning\" in Afrikaans: KHOO-yuh-mor-uh"
+  "note": "“Good morning” in Afrikaans: KHOO-yuh-mor-uh",
+  "art": "afrikaans",
+  "facts": [
+   {
+    "text": "A king protea can grow almost a foot wide.",
+    "source": "https://pza.sanbi.org/node/10828"
+   },
+   {
+    "text": "This “flower” is really many tiny flowers.",
+    "source": "https://pza.sanbi.org/node/10828"
+   }
+  ]
  },
  {
   "text": "Aloha kakahiaka",
-  "note": "\"Good morning\" in Hawaiian: ah-LOH-hah kah-kah-hee-AH-kah"
+  "note": "In Hawaiian: ah-LOH-hah kah-kah-hee-AH-kah",
+  "art": "hawaiian",
+  "facts": [
+   {
+    "text": "This yellow hibiscus is Hawaii’s state flower.",
+    "source": "https://en.wikipedia.org/wiki/Hibiscus_brackenridgei"
+   }
+  ]
  },
  {
   "text": "Ata mārie",
-  "note": "\"Good morning\" in Māori: AH-tah MAH-ree-eh"
+  "note": "“Good morning” in Māori: AH-tah MAH-ree-eh",
+  "art": "maori",
+  "facts": [
+   {
+    "text": "A kiwi’s nostrils are at the tip of its beak.",
+    "source": "https://predatorfreenz.org/research/how-well-do-you-really-know-our-kiwi/"
+   },
+   {
+    "text": "Silver ferns shine by moonlight to mark paths.",
+    "source": "https://www.tepapa.govt.nz/discover-collections/read-watch-play/maori/significance-silver-fern"
+   }
+  ]
  },
  {
   "text": "Mino-gigizheb",
-  "note": "\"Good morning\" in Ojibwe: MIN-oh GI-gi-zheb"
+  "note": "“Good morning” in Ojibwe: MIN-oh GI-gi-zheb",
+  "art": "ojibwe",
+  "facts": [
+   {
+    "text": "Baby loons ride on their parents’ backs.",
+    "source": "https://www.allaboutbirds.org/guide/Common_Loon/lifehistory"
+   },
+   {
+    "text": "Wild rice is knocked into canoes with sticks.",
+    "source": "https://www.nature.org/en-us/magazine/magazine-articles/ojibwe-wild-rice-harvest/"
+   }
+  ]
  },
  {
   "text": "Maidin mhaith",
-  "note": "\"Good morning\" in Irish: MAH-jin wah"
+  "note": "“Good morning” in Irish: MAH-jin wah",
+  "art": "irish",
+  "facts": [
+   {
+    "text": "Most Celtic knots have no start and no end.",
+    "source": "https://en.wikipedia.org/wiki/Celtic_knot"
+   }
+  ]
  },
  {
   "text": "Bore da",
-  "note": "\"Good morning\" in Welsh: BOH-reh dah"
+  "note": "“Good morning” in Welsh: BOH-reh dah",
+  "art": "welsh",
+  "facts": [
+   {
+    "text": "A lovespoon is carved from one piece of wood.",
+    "source": "https://museum.wales/collections/online/object/424151b9-c441-3160-92b5-6ed813f8f5e1"
+   },
+   {
+    "text": "One Welsh lovespoon is dated 1667.",
+    "source": "https://museum.wales/collections/online/object/f4abd0cc-fa6b-3267-ad6c-2502fd012fc8"
+   }
+  ]
  },
  {
   "text": "Madainn mhath",
-  "note": "\"Good morning\" in Scottish Gaelic: MAH-tin vah"
+  "note": "“Good morning” in Scottish Gaelic: MAH-tin vah",
+  "art": "scottish",
+  "facts": [
+   {
+    "text": "Several Scottish clans wear this tartan.",
+    "source": "https://theblackwatch.co.uk/blog/black-watch-history/am-freiceadan-dubh-the-independent-highland-companies-1725-1740/"
+   },
+   {
+    "text": "Black Watch tartan is named for its soldiers.",
+    "source": "https://www.nam.ac.uk/explore/black-watch-royal-highlanders"
+   }
+  ]
  },
  {
   "text": "Egun on",
-  "note": "\"Good morning\" in Basque: EH-goon ohn"
+  "note": "“Good morning” in Basque: EH-goon ohn",
+  "art": "basque",
+  "facts": [
+   {
+    "text": "Cloth like this once kept the bugs off cows.",
+    "source": "https://francetoday.com/culture/made_in_france/striped-basque/"
+   },
+   {
+    "text": "Seven stripes, some say, for seven provinces.",
+    "source": "https://francetoday.com/culture/made_in_france/striped-basque/"
+   }
+  ]
  },
  {
   "text": "Bon dia",
-  "note": "\"Good morning\" in Catalan: bohn DEE-uh"
+  "note": "“Good morning” in Catalan: bohn DEE-uh",
+  "art": "catalan",
+  "facts": [
+   {
+    "text": "In Barcelona, you walk on flowers like this.",
+    "source": "https://www.barcelona.cat/nadal/en/barcelona-gets-lit-christmas/designer-lights/flor"
+   }
+  ]
  },
  {
   "text": "Labas rytas",
-  "note": "\"Good morning\" in Lithuanian: LAH-bahs REE-tahs"
+  "note": "“Good morning” in Lithuanian: LAH-bahs REE-tahs",
+  "art": "lithuanian",
+  "facts": [
+   {
+    "text": "Some of these sashes are “hundred-patterned.”",
+    "source": "https://www.lituanistika.lt/content/16122"
+   }
+  ]
  },
  {
   "text": "Labrīt",
-  "note": "\"Good morning\" in Latvian: LAHB-reet"
+  "note": "“Good morning” in Latvian: LAHB-reet",
+  "art": "latvian",
+  "facts": [
+   {
+    "text": "This is the morning star, bringer of the day.",
+    "source": "https://latvians.com/en/CFBH/Zimes/zimes-30-mitthist.ssi"
+   }
+  ]
  },
  {
   "text": "Tere hommikust",
-  "note": "\"Good morning\" in Estonian: TEH-reh HOM-mi-koost"
+  "note": "“Good morning” in Estonian: TEH-reh HOM-mi-koost",
+  "art": "estonian",
+  "facts": [
+   {
+    "text": "A fine lace shawl can slip through a ring.",
+    "source": "https://en.wikipedia.org/wiki/Haapsalu_shawl"
+   }
+  ]
  },
  {
   "text": "Mirëmëngjes",
-  "note": "\"Good morning\" in Albanian: meer-mun-JESS"
+  "note": "“Good morning” in Albanian: meer-mun-JESS",
+  "art": "albanian",
+  "facts": [
+   {
+    "text": "Albania is called the Land of the Eagles.",
+    "source": "https://en.wikipedia.org/wiki/The_Tale_of_the_Eagle"
+   }
+  ]
  },
  {
   "text": "Bonan matenon",
-  "note": "\"Good morning\" in Esperanto: BOH-nahn mah-TEH-nohn"
+  "note": "“Good morning” in Esperanto: BOH-nahn mah-TEH-nohn",
+  "art": "esperanto",
+  "facts": [
+   {
+    "text": "The real star is green, the color of hope.",
+    "source": "https://en.wikipedia.org/wiki/Esperanto_symbols"
+   },
+   {
+    "text": "The word Esperanto means “one who hopes.”",
+    "source": "https://www.etymonline.com/word/esperanto"
+   }
+  ]
  },
  {
   "text": "Bonjou",
-  "note": "\"Good morning\" in Haitian Creole: bohn-ZHOO"
+  "note": "“Good morning” in Haitian Creole: bohn-ZHOO",
+  "art": "haitian",
+  "facts": [
+   {
+    "text": "This is a tap-tap, Haiti’s painted bus.",
+    "source": "https://www.pbs.org/newshour/show/haitis-tap-tap-bus-art-flourishes-after-quake"
+   }
+  ]
  },
  {
-  "text": "G'day",
-  "note": "Hello, Australian style"
+  "text": "G’day",
+  "note": "Hello, Australian style",
+  "art": "australian",
+  "facts": [
+   {
+    "text": "A kangaroo’s tail works like a fifth leg.",
+    "source": "https://www.discoverwildlife.com/animal-facts/mammals/kangaroo-facts"
+   }
+  ]
  },
  {
   "text": "Good morrow",
-  "note": "Good morning, as Shakespeare wrote it"
+  "note": "Good morning, as Shakespeare wrote it",
+  "art": "shakespeare",
+  "facts": [
+   {
+    "text": "Red and white roses became the Tudor rose.",
+    "source": "https://artsandculture.google.com/story/the-scent-of-a-rose-historic-royal-palaces/8AUxtQq0rJXrJQ"
+   },
+   {
+    "text": "A quill pen is cut from a wing feather.",
+    "source": "https://collections.shakespeare.org.uk/exhibition/exhibition/sharing-shakespeares-story/page/2/object/sharing-shakespeares-story-quill-fragment"
+   }
+  ]
  },
  {
   "text": "Ahoy",
-  "note": "Hello, for pirates and sailors"
+  "note": "Hello, for pirates and sailors",
+  "art": "anchor",
+  "facts": [
+   {
+    "text": "The phone’s inventor wanted us to say “Ahoy!”",
+    "source": "https://www.npr.org/blogs/krulwich/2011/02/17/133785829/a-shockingly-short-history-of-hello"
+   }
+  ]
  },
  {
   "text": "Beep boop",
-  "note": "Good morning, in robot"
+  "note": "Good morning, in robot",
+  "art": "robot",
+  "facts": [
+   {
+    "text": "Each column spells a letter: BEEP BOOP.",
+    "source": "https://www.cut-the-knot.org/htdocs/dcforum/DCForumID3/153.shtml"
+   }
+  ]
  },
  {
   "text": "Rise and shine",
-  "note": "No translation needed"
+  "note": "No translation needed",
+  "art": "sunrise",
+  "facts": [
+   {
+    "text": "You see the Sun before it is really up.",
+    "source": "https://www.hko.gov.hk/en/education/astronomy-and-time/astronomy/00493-effect-of-atmospheric-refraction-on-the-times-of-sunrise-and-sunset.html"
+   },
+   {
+    "text": "Sunlight takes about 8 minutes to reach you.",
+    "source": "https://phys.org/news/2013-04-sunlight-earth.pdf"
+   }
+  ]
  },
  {
   "text": "Top of the morning",
-  "note": "The best part of the day to you"
+  "note": "The best part of the day to you",
+  "art": "mountain",
+  "facts": [
+   {
+    "text": "In winter, a Maine peak gets the first US sun.",
+    "source": "https://www.nps.gov/places/cadillac-mountain.htm"
+   },
+   {
+    "text": "A peak gets mainland New Zealand’s first sun.",
+    "source": "https://www.newzealand.com/int/feature/mount-hikurangi/"
+   }
+  ]
  },
  {
   "text": "Salve",
-  "note": "Hello, in ancient Rome: SAHL-way"
+  "note": "Hello, in ancient Rome: SAHL-way",
+  "art": "roman",
+  "facts": [
+   {
+    "text": "Salve means “hello” and also “be well.”",
+    "source": "https://latin-dictionary.net/definition/33996/salveo-salvere"
+   },
+   {
+    "text": "Pompeii had a doorstep that said SALVE.",
+    "source": "https://pompeii.pictures/R6/6%2001%2025.htm"
+   }
+  ]
  },
  {
   "text": "nuqneH",
-  "note": "Klingon hello: \"What do you want?\""
+  "note": "Klingon hello: “What do you want?”",
+  "art": "space",
+  "facts": [
+   {
+    "text": "All four giant planets have rings.",
+    "source": "https://www.livescience.com/space/planets/which-planets-have-rings"
+   }
+  ]
  }
 ]

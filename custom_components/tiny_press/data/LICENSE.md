@@ -130,7 +130,9 @@ books.
 
 ## `kid_words.json` and `greetings.json`: words and good mornings
 
-Written for Tiny Press (MIT).
+Written for Tiny Press (MIT). The facts about the pictures next to the
+greetings name where they were checked. The pictures (`render/greeting_art.py`)
+are drawn for Tiny Press.
 
 ## `render/fonts/NotoEmoji-Subset.ttf`: pictures on per-person slips
 
