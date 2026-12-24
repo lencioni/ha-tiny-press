@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date, datetime, timedelta
 from functools import partial
 import logging
@@ -369,32 +370,71 @@ def birthday_name(title: str) -> str | None:
     return name if name and name.lower() != "happy" else None
 
 
+ROOMY = 2  # birthdays a day can have and still take a reminder
+
+
+def _reminder_day(when: date, early: int, flex: int, names: Counter[date]) -> date:
+    """Return the day to mention a birthday for the first time.
+
+    That's ``early`` days ahead. If that day has more than ``ROOMY`` birthdays to
+    print already, it's the least crowded day up to ``flex`` days from it.
+    It depends on the calendar alone, so every slip works out the same day.
+    """
+
+    def rank(ahead: int) -> tuple[int, int]:
+        day = when - timedelta(days=ahead)
+        busy = names[day] + names[day + timedelta(days=1)]
+        return max(busy, ROOMY), abs(ahead - early)
+
+    best = min(range(early + flex, max(early - flex, 2) - 1, -1), key=rank)
+    return when - timedelta(days=best)
+
+
 async def birthday(ctx: SlipContext) -> Block | None:
     """Today's birthdays and the next ones, on a line with a cake.
 
     ``match``: only names with one of these in them. ``skip``: never these.
     ``days``: how far to look ahead (0: only today). ``limit``: how many
-    upcoming ones at most.
+    upcoming ones at most, without ``early``.
+    ``early``: instead of every day, show each one this many days ahead, then
+    the day before and on the day. ``flex``: how many days the first of those
+    may move off a crowded day, see ``_reminder_day``.
     """
-    ahead = int(ctx.settings.get("days", 0))
+    early, flex = (int(ctx.settings.get(key, 0)) for key in ("early", "flex"))
+    ahead = early + flex if early else int(ctx.settings.get("days", 0))
+    # The days a reminder could have moved to matter too, even past ones.
+    back = 2 * flex if early else 0
     raw = await async_calendar_events(
-        ctx, ctx.settings.get("calendars", []), ctx.day, ahead + 1
+        ctx,
+        ctx.settings.get("calendars", []),
+        ctx.day - timedelta(days=back),
+        back + ahead + 1,
     )
     match = [str(n).lower() for n in ctx.settings.get("match", [])]
     skip = [str(n).lower() for n in ctx.settings.get("skip", [])]
-    found: dict[str, date] = {}
+    found: set[tuple[date, str]] = set()
     for event in (e for items in raw.values() for e in items):
         name = birthday_name(draw.printable(str(event.get("summary") or "")))
         when = event_day(event)
-        if name is None or not 0 <= (when - ctx.day).days <= ahead:
+        if name is None or not -back <= (when - ctx.day).days <= ahead:
             continue
         low = name.lower()
         if (match and not any(m in low for m in match)) or any(s in low for s in skip):
             continue
-        found.setdefault(name, when)
-    today = [name for name, when in found.items() if when == ctx.day]
-    coming = sorted((when, name) for name, when in found.items() if when > ctx.day)
-    coming = coming[: int(ctx.settings.get("limit", 4))]
+        found.add((when, name))
+    if early:
+        names = Counter(when for when, _name in found)
+        tomorrow = ctx.day + timedelta(days=1)
+        found = {
+            (when, name)
+            for when, name in found
+            if when in (ctx.day, tomorrow)
+            or _reminder_day(when, early, flex, names) == ctx.day
+        }
+    today = sorted(name for when, name in found if when == ctx.day)
+    coming = sorted((when, name) for when, name in found if when > ctx.day)
+    if not early:  # a reminder left out wouldn't come back
+        coming = coming[: int(ctx.settings.get("limit", 4))]
     if not today and not coming:
         return None
     return Block(partial(draw.birthday, today=today, coming=coming))
