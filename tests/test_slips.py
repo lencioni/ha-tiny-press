@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import replace
 from datetime import date, timedelta
+import random
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -370,6 +371,76 @@ async def test_calendar_todo_and_birthday_segments(
 )
 def test_birthday_names(title: str, name: str | None) -> None:
     assert segments.birthday_name(title) == name
+
+
+async def _birthday_mentions(
+    hass: HomeAssistant, birthdays: dict[str, date], **settings
+) -> dict[str, list[int]]:
+    """Return how many days ahead a slip a day mentions each birthday."""
+    hass.states.async_set("calendar.fun", "off")
+
+    async def get_events(call) -> dict:
+        first, last = (
+            date.fromisoformat(call.data[key][:10])
+            for key in ("start_date_time", "end_date_time")
+        )
+        events = [
+            {"start": when.isoformat(), "summary": f"{name}'s birthday"}
+            for name, when in birthdays.items()
+            if first <= when <= last
+        ]
+        return {"calendar.fun": {"events": events}}
+
+    hass.services.async_register(
+        "calendar", "get_events", get_events, supports_response=SupportsResponse.ONLY
+    )
+    seen: dict[str, list[int]] = {name: [] for name in birthdays}
+    first = min(birthdays.values()) - timedelta(days=20)
+    for number in range((max(birthdays.values()) - first).days + 2):
+        day = first + timedelta(days=number)
+        ctx = SimpleNamespace(
+            hass=hass, day=day, settings={"calendars": ["calendar.fun"], **settings}
+        )
+        if (block := await segments.birthday(ctx)) is None:
+            continue
+        shown = block.draw.keywords
+        for name in [*shown["today"], *(name for _when, name in shown["coming"])]:
+            seen[name].append((birthdays[name] - day).days)
+    return seen
+
+
+async def test_a_birthday_is_mentioned_three_times(hass: HomeAssistant) -> None:
+    one = {"Ann": date(2027, 1, 5)}
+    assert await _birthday_mentions(hass, one, early=10, flex=3) == {"Ann": [10, 1, 0]}
+    assert await _birthday_mentions(hass, one, early=7) == {"Ann": [7, 1, 0]}
+    # Without "early", every day, as always.
+    assert await _birthday_mentions(hass, one, days=3) == {"Ann": [3, 2, 1, 0]}
+
+
+async def test_the_first_mention_moves_to_a_better_day(hass: HomeAssistant) -> None:
+    # Ann's birthday alone is no reason to move Bob's.
+    pair = {"Ann": date(2027, 3, 12), "Bob": date(2027, 3, 22)}
+    seen = await _birthday_mentions(hass, pair, early=10, flex=3)
+    assert seen == {"Ann": [10, 1, 0], "Bob": [10, 1, 0]}
+    # Three on the 12th, 10 days ahead: too crowded, and so is the day before.
+    crowd = {name: date(2027, 3, 12) for name in ("Ann", "Cy", "Di")}
+    seen = await _birthday_mentions(
+        hass, {**crowd, "Bob": date(2027, 3, 22)}, early=10, flex=3
+    )
+    assert seen["Bob"] == [9, 1, 0]
+
+
+async def test_every_birthday_of_a_full_calendar_is_mentioned(
+    hass: HomeAssistant,
+) -> None:
+    rng = random.Random(4)
+    everyone = {
+        f"P{n}": date(2027, 1, 1) + timedelta(days=rng.randrange(365))
+        for n in range(120)
+    }
+    seen = await _birthday_mentions(hass, everyone, early=10, flex=3)
+    for ahead in seen.values():
+        assert len(ahead) == 3 and 7 <= ahead[0] <= 13 and ahead[1:] == [1, 0]
 
 
 def test_every_greeting_can_be_printed() -> None:
