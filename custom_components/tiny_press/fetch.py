@@ -124,6 +124,7 @@ async def async_download(
     *,
     params: dict[str, str] | None = None,
     headers: dict[str, str] | None = None,
+    max_bytes: int = MAX_BYTES,
 ) -> bytes:
     """GET a URL with a timeout and size cap."""
     session = async_get_clientsession(hass)
@@ -140,7 +141,7 @@ async def async_download(
             data = bytearray()
             async for chunk in resp.content.iter_chunked(64 * 1024):
                 data += chunk
-                if len(data) > MAX_BYTES:
+                if len(data) > max_bytes:
                     raise FetchError("the feed is too large")
             return bytes(data)
     except (aiohttp.ClientError, TimeoutError) as err:

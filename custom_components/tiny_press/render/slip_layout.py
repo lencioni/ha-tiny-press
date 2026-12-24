@@ -224,6 +224,7 @@ ICONS = {
     "cake": "\U000f00eb",
     "calculator": "\U000f0a9a",
     "calendar": "\U000f00f6",
+    "car": "\U000f010b",
     "chat": "\U000f0b79",
     "chess": "\U000f0858",
     "cjk": "\U000f1331",
