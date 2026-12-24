@@ -67,6 +67,27 @@ def test_report_caps_at_ten_days() -> None:
     assert report.temperature == 58.4 and report.temp_unit == "°F"
 
 
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        # in the evening only tonight is left
+        ([("26T18", False, 8)], (None, 8)),
+        # early: the end of last night, the day and a warmer night
+        ([("26T03", False, 12), ("26T06", True, 28), ("26T18", False, 35)], (28, 12)),
+        ([("26T03", False, 12), ("26T06", True, 17), ("26T18", False, 5)], (17, 5)),
+    ],
+)
+def test_a_night_is_never_the_high(
+    rows: list[tuple[str, bool, int]], expected: tuple[int | None, int]
+) -> None:
+    forecast = [
+        {"datetime": f"2026-11-{at}:00:00-06:00", "is_daytime": day, "temperature": t}
+        for at, day, t in rows
+    ]
+    [today] = build_report("Home", ATTRS, "snowy", forecast).days
+    assert (today.high, today.low) == expected
+
+
 def test_twice_daily_rows_merge() -> None:
     rows = [
         {
