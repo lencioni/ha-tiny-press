@@ -86,7 +86,9 @@ async def header(ctx: SlipContext) -> Block:
     style = ctx.settings.get("style", "greeting")
     items = await ctx.hass.async_add_executor_job(load_json, "greetings.json")
     # The same greeting for everyone, so a household can say it to each other.
-    greeting = items[pool_index(len(items), (ctx.day - EPOCH).days, "greeting")]
+    days = (ctx.day - EPOCH).days
+    greeting = items[pool_index(len(items), days, "greeting")]
+    facts = greeting.get("facts") or [{"text": ""}]
     return Block(
         partial(
             draw.header,
@@ -94,6 +96,7 @@ async def header(ctx: SlipContext) -> Block:
             day=ctx.day,
             greeting=greeting,
             style=style,
+            fact=facts[days // len(items) % len(facts)]["text"],
         )
     )
 

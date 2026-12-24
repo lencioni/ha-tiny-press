@@ -27,6 +27,7 @@ from ..generators.sudoku import Sudoku
 from ..generators.weather import WeatherReport, condition_label
 from ..generators.word_search import WordSearch
 from .canvas import FONT_DIR, MARGIN, Canvas, font
+from .greeting_art import WIDEST, picture
 from .layout import (
     _checkbox_columns,
     crossword_drawing,
@@ -115,9 +116,13 @@ def section(canvas: Canvas) -> None:
     canvas.space(GAP)
 
 
+ART_GAP = 10  # between the greeting and its picture
+ARROW = 11  # from the fact to the picture
 LIGHT = "light"  # thin strokes: a printed dot is black or blank, never gray
 
-type Runs = list[tuple[str, bool | str]]  # text: bold or not, or LIGHT
+# bold or not, LIGHT, or a font of its own for letters the slip's fonts lack
+type Weight = bool | str | ImageFont.FreeTypeFont
+type Runs = list[tuple[str, Weight]]
 
 
 @lru_cache(maxsize=8)
@@ -128,11 +133,11 @@ def _light(px: int) -> ImageFont.FreeTypeFont:
 
 
 _CLOCK = re.compile(r"(\d) ([AP]M)\b")  # "7 PM" stays on one line
-type _Line = list[tuple[float, str, bool | str]]  # where, word, weight
+type _Line = list[tuple[float, str, Weight]]  # where, word, weight
 
 
 def _keep_company(
-    lines: list[_Line], faces: dict[bool | str, ImageFont.FreeTypeFont], width: int
+    lines: list[_Line], faces: dict[Weight, ImageFont.FreeTypeFont], width: int
 ) -> None:
     """Move a word down when the last line would have only one.
 
@@ -155,10 +160,11 @@ def rich_text(width: int, runs: Runs, px: int = 24) -> tuple[Image.Image, float]
 
     Returns the picture and how far its last line reaches.
     """
-    faces: dict[bool | str, ImageFont.FreeTypeFont] = {
+    faces: dict[Weight, ImageFont.FreeTypeFont] = {
         False: font("sans", px, False),
         True: font("sans", px, True),
         LIGHT: _light(px),
+        **{w: w for _text, w in runs if isinstance(w, ImageFont.FreeTypeFont)},
     }
     ascent, descent = faces[True].getmetrics()
     line_h = max(ascent + descent, round(px * (1.34 if px < 30 else 1.25)))
@@ -179,7 +185,9 @@ def rich_text(width: int, runs: Runs, px: int = 24) -> tuple[Image.Image, float]
                 lines.append([])
                 rest = rest[cut:]
             lines[-1].append((x, rest, bold))
-            x += face.getlength(rest + " ")
+            # A borrowed font may have no space.
+            gap = faces[bold if isinstance(bold, (bool, str)) else False]
+            x += face.getlength(rest) + gap.getlength(" ")
     _keep_company(lines, faces, width)
     img = Image.new("L", (width, line_h * len(lines)), 255)
     pen = ImageDraw.Draw(img)
@@ -331,16 +339,18 @@ def heading(
     canvas: Canvas,
     title: str,
     icon: str | Image.Image | None = None,
-    aside: str = "",
+    aside: str | Runs = "",
 ) -> None:
     """Add a bold title, with a thin line from its end to the edge.
 
     ``icon`` (one of ``ICONS``, or a picture) goes in front, ``aside`` is a few
-    light words after the title.
+    light words after the title, or runs with weights of their own.
     """
     picture = _icon(icon) if isinstance(icon, str) else icon
     indent = picture.width + ICON_GAP if picture else 0
-    runs: Runs = [(title, True), *([(aside, LIGHT)] if aside else [])]
+    if isinstance(aside, str):
+        aside = [(aside, LIGHT)] if aside else []
+    runs: Runs = [(title, True), *aside]
     text, end = rich_text(canvas.inner - indent, runs, BODY)
     line_h = round(BODY * 1.34)
     tall = max(text.height, picture.height if picture else 0)
@@ -349,12 +359,34 @@ def heading(
     if picture:
         img.paste(picture, (0, max(0, (line_h - picture.height) // 2)))
     start = indent + int(end) + 12
+    middle = text.height - line_h // 2
     if canvas.inner - start >= 24:
-        middle = text.height - line_h // 2
         ImageDraw.Draw(img).rectangle(
             (start, middle - 1, canvas.inner - 1, middle), fill=0
         )
+    beside, canvas.beside = canvas.beside, None
     _indented(canvas, img)
+    if beside and text.height <= line_h and start + 24 <= canvas.inner - WIDEST:
+        _stretch(canvas, *beside, middle - 1)
+
+
+def _stretch(canvas: Canvas, name: str, first: int, gap: int, line: int) -> None:
+    """Run the picture beside the header down to the line of the last heading."""
+    between = canvas.blocks[first + 1 : -1]
+    if any(block.getextrema() != (255, 255) for block in between):
+        return  # something else was printed in between
+    if gap:
+        canvas.blocks[first + 1 : -1] = [Image.new("L", (canvas.width, gap), 255)]
+    blocks = canvas.blocks[first:]
+    art = picture(name, sum(block.height for block in blocks[:-1]) + line)
+    y = 0
+    for block in blocks[:-1]:
+        block.paste(
+            255, (canvas.width - MARGIN - WIDEST, 0, canvas.width, block.height)
+        )
+    for block in blocks:
+        block.paste(art, (canvas.width - MARGIN - art.width, -y))
+        y += block.height
 
 
 def marked(canvas: Canvas, icon: str, runs: Runs) -> None:
@@ -433,26 +465,59 @@ def header(
     canvas: Canvas,
     name: str,
     day: date,
-    greeting: dict[str, str],
+    greeting: dict[str, Any],
+    *,
     style: str = "greeting",
+    fact: str = "",
 ) -> None:
     """Add the date, the greeting of the day, what it means and how to say it.
 
-    Style ``name`` is a big centered name instead (pre-readers).
+    A picture from where they say it goes at the right, with ``fact`` as its
+    caption. Style ``name`` is a big centered name instead (pre-readers).
     """
     text, note = greeting["text"], greeting["note"]
     date_line = day.strftime("%A, %B %-d")
+    art = greeting.get("art") if canvas.inner >= 500 else None
+    room = canvas.inner - WIDEST - ART_GAP if art else canvas.inner
+    words = Canvas(room + 2 * MARGIN)
     if style == "name":
-        canvas.title(name, px=64)
-        canvas.text(f"{date_line} \u00b7 {text}!", px=20, align="center")
-        return
-    paragraph(canvas, [(date_line, True)], 22)
-    paragraph(canvas, [(f"{text}, {name}!", True)], 36)
-    for px in (22, 20, 18):
-        line = rich_text(canvas.inner, [(note, False)], px)
-        if line[0].height < 2 * px:  # it fits on one line
-            break
-    _indented(canvas, line[0])
+        fact = ""
+        words.title(name, px=64)
+        line = f"{date_line} \u00b7 {text}!"
+        words.text(line, px=_fitting(line, room, (20, 18, 16)), align="center")
+    else:
+        paragraph(words, [(date_line, True)], 22)
+        line = f"{text}, {name}!"
+        paragraph(words, [(line, True)], _fitting(line, room, (36, 34, 32, 30, 28)))
+        px = _fitting(note, room, (22, 20, 18), bold=False)
+        paragraph(words, [(note, False)], px)
+        if art and fact:
+            words.space(5)
+            img = Image.new("L", (words.width, 24), 255)
+            pen = ImageDraw.Draw(img)
+            tip = words.width - MARGIN  # a thin arrow to the picture
+            pen.line((tip - ARROW, 12, tip, 12), fill=0)
+            pen.line((tip - 5, 7, tip, 12), fill=0)
+            pen.line((tip - 5, 17, tip, 12), fill=0)
+            end = (tip - ARROW - 6, 0)
+            pen.text(end, fact, font=_light(SMALL), fill=0, anchor="ra")
+            words.blocks.append(img)
+    block = Image.new("L", (canvas.width, words.height), 255)
+    y = 0
+    for part in words.blocks:
+        block.paste(part, (0, y))
+        y += part.height
+    if art:
+        drawn = picture(art, block.height)
+        block.paste(drawn, (canvas.width - MARGIN - drawn.width, 0))
+        canvas.beside = (art, len(canvas.blocks), 7 if fact else 0)
+    canvas.blocks.append(block)
+
+
+def _fitting(line: str, room: int, sizes: tuple[int, ...], bold: bool = True) -> int:
+    """Return the biggest size that fits on one line, or the smallest."""
+    fits = (px for px in sizes if font("sans", px, bold).getlength(line) <= room)
+    return next(fits, sizes[-1])
 
 
 def holiday(canvas: Canvas, name: str, text: str, also: tuple[str, ...] = ()) -> None:
@@ -460,6 +525,8 @@ def holiday(canvas: Canvas, name: str, text: str, also: tuple[str, ...] = ()) ->
     low = name.lower()
     symbol = next((s for word, s in OCCASIONS.items() if word in low), "party")
     blocks: list[tuple[Runs, int]] = [([(name, True)], 32)]
+    # The name is right above: "Pi Day: 3.14, ..." needn't say it again.
+    text = re.sub(rf"^{re.escape(name)}[:!] ", "", text)
     if text.rstrip("!.") != f"Today is {name}":
         blocks.append(([(text, False)], BODY))
     if also:
@@ -760,10 +827,19 @@ def word(canvas: Canvas, name: str, meaning: str, example: str | None) -> None:
         paragraph(canvas, [(f"\u201c{example}\u201d", False)], 22)
 
 
-def quote(canvas: Canvas, said: Quote) -> None:
-    """Add a quote and who said it."""
-    author = f"\u2014 {said.author}" if said.author else None
-    passage(canvas, "Quote", f"\u201c{said.text}\u201d", author, icon="quote")
+def quote(
+    canvas: Canvas, said: Quote, title: str = "Quote", icon: str = "quote"
+) -> None:
+    """Add a quote, with who said it in the heading.
+
+    When that is too long for one line, the book it is from goes under the quote.
+    """
+    author, book = said.author or "", None
+    runs: Runs = [(title, True), (author, LIGHT)]
+    text, _end = rich_text(canvas.inner - ICON - ICON_GAP, runs, BODY)
+    if text.height >= 2 * round(BODY * 1.34) and ", " in author:
+        author, book = author.split(", ", 1)
+    passage(canvas, title, f"\u201c{said.text}\u201d", book, icon=icon, aside=author)
 
 
 def headlines(

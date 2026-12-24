@@ -67,6 +67,9 @@ class Canvas:
 
     width: int
     blocks: list[Image.Image] = field(default_factory=list)
+    # A picture beside the blocks from this one on, that the next heading may
+    # stretch down to its line: (its name, the first block, room under the text).
+    beside: tuple[str, int, int] | None = None
 
     @property
     def inner(self) -> int:
