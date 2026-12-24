@@ -256,16 +256,20 @@ def clothes_for(warm: float, cold: float, condition: str | None) -> tuple[str, .
     return tuple(out)
 
 
-async def events(ctx: SlipContext) -> Block | None:
-    """Today's events from the ``calendars`` setting.
+async def async_events(ctx: SlipContext) -> list[morning.Event]:
+    """Read today's events from the ``calendars`` setting.
 
     Titles containing any of ``skip`` are left out (another segment has them).
     """
     raw = await async_calendar_events(ctx, ctx.settings.get("calendars", []), ctx.day)
     found, _more = morning.build_events(raw, ctx.day, dt_util.as_local)
     skip = [str(s).lower() for s in ctx.settings.get("skip", [])]
-    found = [e for e in found if not any(s in e.title.lower() for s in skip)]
-    if not found:
+    return [e for e in found if not any(s in e.title.lower() for s in skip)]
+
+
+async def events(ctx: SlipContext) -> Block | None:
+    """List today's events, with the settings of ``async_events``."""
+    if not (found := await async_events(ctx)):
         return None
     title = ctx.settings.get("title", "Today")
     rows = [("" if e.all_day else e.when, draw.printable(e.title)) for e in found]
@@ -390,8 +394,10 @@ def _reminder_day(when: date, early: int, flex: int, names: Counter[date]) -> da
     return when - timedelta(days=best)
 
 
-async def birthday(ctx: SlipContext) -> Block | None:
-    """Today's birthdays and the next ones, on a line with a cake.
+async def async_birthdays(
+    ctx: SlipContext,
+) -> tuple[list[str], list[tuple[date, str]]]:
+    """Read today's birthdays and the next ones.
 
     ``match``: only names with one of these in them. ``skip``: never these.
     ``days``: how far to look ahead (0: only today). ``limit``: how many
@@ -435,6 +441,12 @@ async def birthday(ctx: SlipContext) -> Block | None:
     coming = sorted((when, name) for when, name in found if when > ctx.day)
     if not early:  # a reminder left out wouldn't come back
         coming = coming[: int(ctx.settings.get("limit", 4))]
+    return today, coming
+
+
+async def birthday(ctx: SlipContext) -> Block | None:
+    """List birthdays under a cake, with the settings of ``async_birthdays``."""
+    today, coming = await async_birthdays(ctx)
     if not today and not coming:
         return None
     return Block(partial(draw.birthday, today=today, coming=coming))
