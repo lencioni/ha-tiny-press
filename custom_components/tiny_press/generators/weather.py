@@ -96,15 +96,17 @@ def build_report(
         is_night = row.get("is_daytime") is False
         if entry["condition"] is None or not is_night:
             entry["condition"] = row.get("condition") or entry["condition"]
+        # A night's temperature is a low, never the day's high: in the evening
+        # only the night is left, and some nights are warmer than the day.
+        temperature = _num(row.get("temperature"))
         for key, value, pick in (
-            ("high", _num(row.get("temperature")), max),
+            ("high", None if is_night else temperature, max),
+            ("low", temperature if is_night else None, min),
             ("low", _num(row.get("templow")), min),
             ("precip", _num(row.get("precipitation_probability")), max),
         ):
             if value is not None:
                 entry[key] = value if entry[key] is None else pick(entry[key], value)
-        if is_night and entry["low"] is None:
-            entry["low"] = _num(row.get("temperature"))
     rows = tuple(
         Day(day, d["condition"], d["high"], d["low"], d["precip"])
         for day, d in sorted(days.items())
