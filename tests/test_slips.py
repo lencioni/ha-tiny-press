@@ -474,7 +474,17 @@ def test_greeting_pictures_keep_their_proportions(name: str) -> None:
         assert drawn.getextrema() == (0, 255)
     # Shapes only grow evenly: a pattern keeps its width, a picture gets wider.
     wide = greeting_art.picture(name, 156).width
-    assert wide in (greeting_art.WIDE, round(greeting_art.WIDE * 156 / 140))
+    # A bit less than its full size when it keeps some air below.
+    full = round(greeting_art.WIDE * 156 / 140)
+    assert wide == greeting_art.WIDE or full - greeting_art.AIR <= wide <= full
+
+
+@pytest.mark.parametrize("name", ["welsh", "anchor", "maori", "swahili", "roman"])
+def test_things_stay_off_the_line_below(name: str) -> None:
+    for height in (110, 140, 156, 190):
+        drawn = greeting_art.picture(name, height)
+        air = drawn.crop((0, height - 5, drawn.width, height))
+        assert air.getextrema() == (255, 255)
 
 
 def _greeted(style: str = "greeting") -> Canvas:

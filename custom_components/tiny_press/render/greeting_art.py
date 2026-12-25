@@ -22,6 +22,7 @@ from .canvas import FONT_DIR, font
 
 WIDE, TALL = 88, 140  # what they're drawn at
 WIDEST = 100
+AIR = 6  # dots between a picture and the line below, see ``apart``
 K = 4  # drawn this much bigger, for smooth edges
 
 type Point = tuple[float, float]
@@ -72,6 +73,30 @@ def drawing(draw: Callable[[], Pen]) -> Callable[[], Pen]:
         return out
 
     ART[draw.__name__] = scaled
+    return draw
+
+
+def apart[**P, T](draw: Callable[P, T]) -> Callable[P, T]:
+    """Keep a listed picture off the line below it, with ``AIR`` in between.
+
+    For a thing with an outline of its own, like a spoon. Patterns run on to the
+    line, and what grows or stands may stand on it.
+    """
+    whole = ART[draw.__name__]
+    # A drawing stops growing at its widest, and then floats in the middle.
+    most = math.inf if whole is draw else TALL * WIDEST // WIDE
+
+    def above(height: int) -> Image.Image:
+        tall = int(min(height, most))
+        ink = whole(tall).point(lambda v: 255 if v < 128 else 0).getbbox()
+        # Some have a little air of their own.
+        more = max(0, AIR - (tall - ink[3])) if ink else 0
+        im = whole(tall - more)
+        out = Image.new("L", (im.width, height), 255)
+        out.paste(im, (0, (height - tall) // 2))
+        return out
+
+    ART[draw.__name__] = above
     return draw
 
 
@@ -591,6 +616,7 @@ def spanish() -> Pen:
     return p
 
 
+@apart
 @drawing
 def swedish() -> Pen:
     """Dala horses."""
@@ -894,6 +920,7 @@ def turkish() -> Pen:
     return p
 
 
+@apart
 @drawing
 def russian() -> Pen:
     """Nesting dolls."""
@@ -934,6 +961,7 @@ def russian() -> Pen:
     return p
 
 
+@apart
 @drawing
 def mandarin() -> Pen:
     """A window lattice."""
@@ -963,6 +991,7 @@ def mandarin() -> Pen:
     return p
 
 
+@apart
 @drawing
 def cantonese() -> Pen:
     """A junk, with battened sails."""
@@ -1223,6 +1252,7 @@ def hebrew() -> Pen:
     return p
 
 
+@apart
 @drawing
 def swahili() -> Pen:
     """A kanga, with its saying: "welcome"."""
@@ -1275,6 +1305,7 @@ def afrikaans() -> Pen:
     return p
 
 
+@apart
 @drawing
 def hawaiian() -> Pen:
     """The native yellow hibiscus."""
@@ -1309,6 +1340,7 @@ def hawaiian() -> Pen:
     return p
 
 
+@apart
 @drawing
 def maori() -> Pen:
     """A kiwi under a fern."""
@@ -1334,7 +1366,6 @@ def maori() -> Pen:
             x, y = 36 + i * 7 + (j % 2) * 3, 88 + j * 8
             if (x - 50) ** 2 / 29**2 + (y - 100) ** 2 / 22**2 < 0.72:
                 p.line([(x, y), (x + 3.5, y + 4)], 1.1, 255)
-    p.line([(0, 138), (88, 138)], 1.6)
     return p
 
 
@@ -1428,6 +1459,7 @@ def irish(h: int) -> Image.Image:
     return p.done()
 
 
+@apart
 @drawing
 def welsh() -> Pen:
     """A lovespoon."""
@@ -1470,6 +1502,7 @@ def welsh() -> Pen:
     return p
 
 
+@apart
 @drawing
 def catalan() -> Pen:
     """Flower tiles from Barcelona's pavements."""
@@ -1489,6 +1522,7 @@ def catalan() -> Pen:
     return p
 
 
+@apart
 @drawing
 def latvian() -> Pen:
     """Auseklis, the morning star."""
@@ -1631,6 +1665,7 @@ def star5(p: Pen, x: float, y: float, r: float, c: int = 0, a: float = 0) -> Non
     )
 
 
+@apart
 @drawing
 def esperanto() -> Pen:
     """The green star, and the globe."""
@@ -1687,7 +1722,6 @@ def haitian() -> Pen:
         )
     p.rect(11, 119, 25, 132)
     p.rect(63, 119, 77, 132)
-    p.rect(0, 132, 88, 133.6)
     # sacks, a basket and bananas on the roof
     p.ell(20, 37, 13, 9)
     p.ell(20, 37, 11, 7, c=255)
@@ -1743,6 +1777,7 @@ def tudor(p: Pen, x: float, y: float, r: float) -> None:
     p.ell(x, y, r * 0.17)
 
 
+@apart
 @drawing
 def shakespeare() -> Pen:
     """A Tudor rose and a quill."""
@@ -1765,6 +1800,7 @@ def shakespeare() -> Pen:
     return p
 
 
+@apart
 @drawing
 def anchor() -> Pen:
     """An anchor."""
@@ -1848,6 +1884,7 @@ def mountain() -> Pen:
     return p
 
 
+@apart
 @art
 def roman(h: int) -> Image.Image:
     """A doorstep mosaic: SALVE, and a twist of two strands."""
